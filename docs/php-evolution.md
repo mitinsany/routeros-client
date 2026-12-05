@@ -47,10 +47,10 @@ constraints have been verified.
 | 8.1 | Native LoginMode enum; readonly options; first-class callable reader |
 | 8.2 | Readonly options class; rejection of undeclared options |
 | 8.3 | Typed protocol constants and override checking |
-| 8.4 | Publicly readable connection state with private write access |
+| 8.4 | Separate runtime verification; connection ownership is enforced from PHP 5.4 |
 | 8.5 | NoDiscard warnings and array_first |
 | 8.6 | Explicit endian formats for full-width protocol lengths |
 
-The PHP 8.1, 8.4 and 8.5 steps intentionally change the public API. Do not
+The PHP 8.1 and 8.5 steps intentionally change the public API. Do not
 backport those changes as compatibility shims to older branches. Newer branches
 retain the earlier breaking changes and their migration notes.
