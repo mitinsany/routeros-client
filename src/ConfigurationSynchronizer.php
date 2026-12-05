@@ -836,11 +836,9 @@ class ConfigurationSynchronizer
     private function operationFailed($operation, $path, $id = null, ?object $conn = null): bool
     {
         $message = $operation . ' failed ' . $path . ($id === null ? '' : ' ' . $id);
-        if (
-            $conn !== null && isset($conn->errorString) && is_string($conn->errorString)
-            && $conn->errorString !== ''
-        ) {
-            $message .= ': ' . $conn->errorString;
+        $error = $conn !== null && method_exists($conn, 'getErrorString') ? $conn->getErrorString() : null;
+        if (is_string($error) && $error !== '') {
+            $message .= ': ' . $error;
         }
 
         $this->error($message);
