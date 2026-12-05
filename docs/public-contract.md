@@ -3,10 +3,49 @@
 The package namespace is `MitinSany\RouterOS`. This document defines the
 public names retained while the implementation is built.
 
+## Breaking: property access
+
+Client and synchronizer properties are private. Use explicit methods on every
+PHP branch, including PHP 5.4; there is no property compatibility bridge.
+
+| Previous access | Replacement |
+| --- | --- |
+| `$api->debug = true` | `$api->setDebug(true)`, `$api->isDebug()` |
+| `$api->port = 8729` | `$api->setPort(8729)`, `$api->getPort()` |
+| `$api->timeout = 7` | `$api->setTimeout(7)`, `$api->getTimeout()` |
+| `$api->attempts`, `$api->delay` | `getAttempts()/setAttempts()`, `getDelay()/setDelay()` |
+| `$api->errorNo`, `$api->errorString` | `getErrorNo()`, `getErrorString()` |
+| `$router->readOnly = true` | `setReadOnly(true)`, `isReadOnly()` |
+| `$router->hostname` | `getHostname()/setHostname()` |
+| `$sync->vars` | `getVariables()` |
+| `$sync->router = 'edge'` | `setVariable('router', 'edge')` |
+| `$sync->router`, `isset($sync->router)` | `getVariable('router')`, `hasVariable('router')` |
+| `unset($sync->router)` | `unsetVariable('router')` |
+| `$sync->logs`, `$sync->errors` | `getLogs()`, `getErrors()` |
+| `$sync->showIgnored` | `isShowIgnored()/setShowIgnored()` |
+| `$sync->currentContext` | `getCurrentContext()/setCurrentContext()` |
+
+Connection state and errors have no public setters. Socket access is removed;
+use connection and command methods. Returned variables/logs/errors are array
+snapshots, not references to mutable internal state. Existing `define()` and
+`variable()` methods remain available. `setVariable($key, null)` removes the
+variable. Magic variable reads/writes/unsets now throw `LogicException`;
+`isset` on an inaccessible property returns false.
+
+`setTimeout()` is now available on Api as well as RouterOS. It works before
+connecting and returns true, and updates a current transport before committing
+the new setting. It requires a non-negative integer and throws
+`InvalidArgumentException` otherwise. Boolean settings cast their input to bool.
+Other setting accessors preserve the previous values without adding validation.
+Attempts/delay/hostname/showIgnored/currentContext remain stored settings; this
+change does not give these previously unused settings new behavior.
+
 ## Api
 
-Public properties: `debug`, `errorNo`, `errorString`, `attempts`,
-`delay`, `port`, `timeout`, and `sock`.
+No public properties. Settings use `isDebug()/setDebug()`,
+`getPort()/setPort()`, `getTimeout()/setTimeout()`,
+`getAttempts()/setAttempts()` and `getDelay()/setDelay()`.
+Errors use read-only `getErrorNo()` and `getErrorString()` methods.
 
 `connect()` and `command()` are marked `#[NoDiscard]`. Ignoring their results
 emits `E_USER_WARNING`; consume the result or explicitly discard it with `(void)`.
@@ -39,7 +78,8 @@ change it. The getter does not test remote socket liveness.
 
 ## RouterOS
 
-Public properties: `sock`, `hostname`, and `readOnly`.
+No public properties. Use `getHostname()/setHostname()` and
+`isReadOnly()/setReadOnly()` for settings. The socket is internal.
 
 Public methods: `setTimeout()`, `getAll()`, `set()`, `reboot()`, `fetchUrl()`,
 `cancel()`, `move()`, `add()`, `remove()`, `unsetValue()`, `scan()`,
@@ -56,13 +96,16 @@ Setting `$continue` to `false` stops further callback invocation.
 
 ## ConfigurationSynchronizer
 
-Public properties: `vars`, `logs`, `errors`, `showIgnored`, and `currentContext`.
+No public properties. Variables use `getVariable()`, `setVariable()`,
+`getVariables()`, `hasVariable()` and `unsetVariable()`; results use
+`getLogs()` and `getErrors()`. Settings use `isShowIgnored()/setShowIgnored()`
+and `getCurrentContext()/setCurrentContext()`.
 
 Public methods: `variable()`, `configureWithArguments()`,
 `configureReversedWithArguments()`, `ignoreWithArguments()`,
 `passWithArguments()`, `parseFile()`, `replace()`, `error()`, `define()`,
 `config()`, `cmd()`, `ignore()`, `pass()`, `section()`, `readOptions()`, `call()`, `update()`,
-`updateSection()`, and `continueOnError()`. It also supports PHP property magic methods.
+`updateSection()`, and `continueOnError()`. Property access is rejected; use the variable accessors.
 
 Configuration text is line-oriented. Blank lines and `#` comments are ignored.
 `define key value` stores a variable; `config /path key=value ...` adds a
