@@ -13,13 +13,14 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - Carries forward the PHP 5.6, 7.1, 7.2 and 7.4 language steps.
 - Retains native union types for optional record indexes and protocol tags.
 - PHPStan explicitly analyzes PHP 8.0 syntax.
 
 ### Breaking changes
 
-- Requires PHP 8.0 or newer. This line retains string-valued login modes;
+- Requires PHP >=8.0 <9.0; untested PHP 9 runtimes are not advertised as supported. This line retains string-valued login modes;
   native enums will be introduced on the PHP 8.1 step.
 
 ## PHP 7.4 — Unreleased
