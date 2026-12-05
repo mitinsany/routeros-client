@@ -1,0 +1,18 @@
+<?php
+
+namespace MitinSany\RouterOS\Enum;
+
+/**
+ * RouterOS mutations performed by synchronization.
+ */
+final class SynchronizationOperation
+{
+    const ADD = 'add';
+    const SET = 'set';
+    const REMOVE = 'remove';
+    const MOVE = 'move';
+
+    private function __construct()
+    {
+    }
+}

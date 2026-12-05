@@ -3,6 +3,7 @@
 namespace MitinSany\RouterOS\Tests\Synchronization;
 
 use MitinSany\RouterOS\ConfigurationSynchronizer;
+use MitinSany\RouterOS\Enum\SectionType;
 use MitinSany\RouterOS\Tests\Support\SynchronizingRouter;
 use PHPUnit\Framework\TestCase;
 
@@ -13,7 +14,8 @@ class OperationFailureTest extends TestCase
     {
         $sync = new ConfigurationSynchronizer();
         $sync->continueOnError($tolerant);
-        $type = $operation === 'value' ? 'value' : ($operation === 'move' ? 'addset_order' : 'addset');
+        $type = $operation === 'value' ? SectionType::VALUE
+            : ($operation === 'move' ? SectionType::ADD_SET_ORDER : SectionType::ADD_SET);
         $sync->section('records', '/records', $type, 'name', ['comment' => 'sync']);
         $sync->pass('records', ['comment' => 'sync']);
         $router = new SynchronizingRouter();
@@ -38,7 +40,7 @@ class OperationFailureTest extends TestCase
             ];
         }
         $router->failures[$actualOperation] = true;
-        $sync->section('after', '/system/identity', 'value');
+        $sync->section('after', '/system/identity', SectionType::VALUE);
         $sync->config('after', ['name' => 'unchanged']);
         $router->responses['/system/identity'] = [['name' => 'unchanged']];
 

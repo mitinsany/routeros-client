@@ -2,6 +2,10 @@
 
 namespace MitinSany\RouterOS;
 
+use MitinSany\RouterOS\Enum\SectionType;
+use MitinSany\RouterOS\Enum\ConfigurationDirectiveType;
+use MitinSany\RouterOS\Enum\SynchronizationOperation;
+use MitinSany\RouterOS\Enum\SynchronizationEventType;
 use MitinSany\RouterOS\Synchronization\DesiredRecordIndex;
 use MitinSany\RouterOS\Synchronization\ValueComparison;
 
@@ -171,7 +175,7 @@ class ConfigurationSynchronizer
                 return $this->error('Missing arguments at line ' . ($lineNumber + 1) . '.');
             }
 
-            if ($directive === 'define') {
+            if ($directive === ConfigurationDirectiveType::DEFINE) {
                 $key = array_shift($parts);
                 $this->define($key, implode(' ', $parts));
                 continue;
@@ -183,11 +187,11 @@ class ConfigurationSynchronizer
                 return false;
             }
 
-            if ($directive === 'config') {
+            if ($directive === ConfigurationDirectiveType::CONFIG) {
                 $this->config($reference, $attributes);
-            } elseif ($directive === 'ignore') {
+            } elseif ($directive === ConfigurationDirectiveType::IGNORE) {
                 $this->ignore($reference, $attributes);
-            } elseif ($directive === 'pass') {
+            } elseif ($directive === ConfigurationDirectiveType::PASS) {
                 $this->pass($reference, $attributes);
             } else {
                 return $this->error('Unknown directive at line ' . ($lineNumber + 1) . '.');
@@ -279,7 +283,7 @@ class ConfigurationSynchronizer
 
     public function section($alias, $path, $type, $keys = false, $defaults = false)
     {
-        $allowedTypes = ['value', 'set', 'addset', 'addset_order'];
+        $allowedTypes = [SectionType::VALUE, SectionType::SET, SectionType::ADD_SET, SectionType::ADD_SET_ORDER];
         if (!in_array($type, $allowedTypes, true)) {
             return $this->error('Unknown configuration section type: ' . $type);
         }
@@ -389,7 +393,7 @@ class ConfigurationSynchronizer
             return $this->error('getAll failed ' . $section['path']);
         }
 
-        if ($section['type'] === 'value') {
+        if ($section['type'] === SectionType::VALUE) {
             return $this->updateValueSection($conn, $alias, $section, $current);
         }
 
@@ -406,20 +410,20 @@ class ConfigurationSynchronizer
         foreach ($configurations as $configuration) {
             $attributes = $this->replaceAttributes($configuration);
             if ($this->isIgnored($key, $attributes)) {
-                $this->log('ignore', $path);
+                $this->log(SynchronizationEventType::IGNORE, $path);
                 continue;
             }
             if (!$this->isPassed($key, $attributes)) {
-                $this->log('nopass', $path);
+                $this->log(SynchronizationEventType::NO_PASS, $path);
                 continue;
             }
             if ($conn->set($path, $attributes) === false) {
-                if (!$this->operationFailed('set', $path, null, $conn)) {
+                if (!$this->operationFailed(SynchronizationOperation::SET, $path, null, $conn)) {
                     return false;
                 }
                 continue;
             }
-            $this->log('set', $path);
+            $this->log(SynchronizationEventType::SET, $path);
         }
 
         return true;
@@ -435,11 +439,11 @@ class ConfigurationSynchronizer
         foreach ($this->sectionConfigurations($alias) as $configuration) {
             $configuration = $this->desiredAttributes($section, $configuration);
             if ($this->isIgnored($alias, $configuration)) {
-                $this->log('ignore', $section['path']);
+                $this->log(SynchronizationEventType::IGNORE, $section['path']);
                 continue;
             }
             if (!$this->isPassed($alias, $configuration)) {
-                $this->log('nopass', $section['path']);
+                $this->log(SynchronizationEventType::NO_PASS, $section['path']);
                 continue;
             }
             $desired = array_merge($desired, $configuration);
@@ -459,9 +463,9 @@ class ConfigurationSynchronizer
             return true;
         }
         if ($conn->set($section['path'], $changes) === false) {
-            return $this->operationFailed('set', $section['path'], null, $conn);
+            return $this->operationFailed(SynchronizationOperation::SET, $section['path'], null, $conn);
         }
-        $this->log('set', $section['path']);
+        $this->log(SynchronizationEventType::SET, $section['path']);
 
         return true;
     }
@@ -477,11 +481,11 @@ class ConfigurationSynchronizer
         foreach ($this->sectionConfigurations($alias) as $configuration) {
             $configuration = $this->desiredAttributes($section, $configuration);
             if ($this->isIgnored($alias, $configuration)) {
-                $this->log('ignore', $section['path']);
+                $this->log(SynchronizationEventType::IGNORE, $section['path']);
                 continue;
             }
             if (!$this->isPassed($alias, $configuration)) {
-                $this->log('nopass', $section['path']);
+                $this->log(SynchronizationEventType::NO_PASS, $section['path']);
                 continue;
             }
             $desired[] = $configuration;
@@ -493,11 +497,11 @@ class ConfigurationSynchronizer
         foreach ($current as $record) {
             $id = isset($record['.id']) ? $record['.id'] : null;
             if ($this->isIgnored($alias, $record)) {
-                $this->log('ignore', $section['path'], $id);
+                $this->log(SynchronizationEventType::IGNORE, $section['path'], $id);
                 continue;
             }
             if (!$this->isPassed($alias, $record)) {
-                $this->log('nopass', $section['path'], $id);
+                $this->log(SynchronizationEventType::NO_PASS, $section['path'], $id);
                 continue;
             }
 
@@ -518,30 +522,33 @@ class ConfigurationSynchronizer
                 if (count($changes) > 0) {
                     $changes['.id'] = $id;
                     if ($conn->set($section['path'], $changes) === false) {
-                        if (!$this->operationFailed('set', $section['path'], $id, $conn)) {
+                        if (!$this->operationFailed(SynchronizationOperation::SET, $section['path'], $id, $conn)) {
                             return false;
                         }
                         continue;
                     }
-                    $this->log('set', $section['path'], $id);
+                    $this->log(SynchronizationEventType::SET, $section['path'], $id);
                 }
                 continue;
             }
 
-            if (($type === 'addset' || $type === 'addset_order') && $this->mayRemove($alias, $section, $record)) {
+            if (
+                ($type === SectionType::ADD_SET || $type === SectionType::ADD_SET_ORDER)
+                && $this->mayRemove($alias, $section, $record)
+            ) {
                 if (!$this->remove($conn, $section['path'], $id) && !$this->continueOnError) {
                     return false;
                 }
             }
         }
 
-        if ($type === 'addset' || $type === 'addset_order') {
+        if ($type === SectionType::ADD_SET || $type === SectionType::ADD_SET_ORDER) {
             if (!$this->addMissing($conn, $section, $desired, $matched)) {
                 return false;
             }
         }
 
-        if ($type === 'addset_order') {
+        if ($type === SectionType::ADD_SET_ORDER) {
             return $this->orderRecords($conn, $section['path'], $matched, $currentOrder);
         }
 
@@ -558,7 +565,7 @@ class ConfigurationSynchronizer
             if (isset($matched[$index])) {
                 continue;
             }
-            if ($section['type'] === 'addset_order') {
+            if ($section['type'] === SectionType::ADD_SET_ORDER) {
                 $before = $this->nextMatchedId($matched, $index, count($desired));
                 if ($before !== null) {
                     $attributes['place-before'] = $before;
@@ -566,7 +573,7 @@ class ConfigurationSynchronizer
             }
             $result = $conn->add($section['path'], $attributes);
             if ($result === false) {
-                if (!$this->operationFailed('add', $section['path'], null, $conn)) {
+                if (!$this->operationFailed(SynchronizationOperation::ADD, $section['path'], null, $conn)) {
                     return false;
                 }
                 continue;
@@ -574,7 +581,7 @@ class ConfigurationSynchronizer
             if (is_string($result) && $result !== '') {
                 $matched[$index] = $result;
             }
-            $this->log('add', $section['path']);
+            $this->log(SynchronizationEventType::ADD, $section['path']);
         }
 
         return true;
@@ -604,14 +611,14 @@ class ConfigurationSynchronizer
             }
             $before = $currentOrder[$position];
             if ($conn->move($path, $id, $before) === false) {
-                if (!$this->operationFailed('move', $path, $id, $conn)) {
+                if (!$this->operationFailed(SynchronizationOperation::MOVE, $path, $id, $conn)) {
                     return false;
                 }
                 continue;
             }
             array_splice($currentOrder, $found, 1);
             array_splice($currentOrder, $position, 0, [$id]);
-            $this->log('move', $path, $id, $before);
+            $this->log(SynchronizationEventType::MOVE, $path, $id, $before);
         }
 
         return true;
@@ -623,9 +630,9 @@ class ConfigurationSynchronizer
             return $this->error('RouterOS connection must provide remove().');
         }
         if ($conn->remove($path, $id) === false) {
-            return $this->operationFailed('remove', $path, $id, $conn);
+            return $this->operationFailed(SynchronizationOperation::REMOVE, $path, $id, $conn);
         }
-        $this->log('remove', $path, $id);
+        $this->log(SynchronizationEventType::REMOVE, $path, $id);
 
         return true;
     }
@@ -844,9 +851,9 @@ class ConfigurationSynchronizer
         return $this->continueOnError;
     }
 
-    private function log($operation, $path, $id = null, $before = null)
+    private function log($event, $path, $id = null, $before = null)
     {
-        $message = $operation . ' ' . $path;
+        $message = $event . ' ' . $path;
         if ($id !== null) {
             $message .= ' ' . $id;
         }
