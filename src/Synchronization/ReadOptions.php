@@ -9,11 +9,11 @@ namespace MitinSany\RouterOS\Synchronization;
  *
  * @internal
  */
-final class ReadOptions
+final readonly class ReadOptions
 {
     public function __construct(
-        public readonly array|string|false $proplist = false,
-        public readonly array $queryWords = []
+        public array|string|false $proplist = false,
+        public array $queryWords = []
     ) {
     }
 }

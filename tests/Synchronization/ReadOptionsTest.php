@@ -9,6 +9,13 @@ use PHPUnit\Framework\TestCase;
 
 class ReadOptionsTest extends TestCase
 {
+    public function testUndeclaredOptionsCannotBeAdded()
+    {
+        $options = new ReadOptions();
+        $this->expectException(\Error::class);
+        @$options->extra = true;
+    }
+
     public function testOptionsKeepTheValidatedInputAndQueryOrder()
     {
         $queries = ['?comment=sync', '?name=one', '?#|'];

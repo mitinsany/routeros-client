@@ -2,7 +2,7 @@
 
 An independently authored PHP client for the MikroTik RouterOS API protocol.
 
-This `php8.1` branch supports PHP `>=8.1 <9.0`.
+This `php8.2` branch supports PHP `>=8.2 <9.0`.
 The library exposes the `MitinSany\RouterOS` namespace.
 
 `LoginMode` is a native enum. Pass its cases to `Api::connect()`; raw strings

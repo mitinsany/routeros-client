@@ -4,6 +4,20 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 8.2 — Unreleased
+
+### Changed
+
+- Read options are a native `readonly` class rather than individually readonly
+  properties. Undeclared dynamic options are rejected with `Error`.
+- Native enum authentication and the earlier language steps are retained.
+
+### Breaking changes
+
+- The minimum PHP version is now 8.2. `ReadOptions` remains an internal helper,
+  outside the public API contract.
+
+
 ## PHP 8.1 — Unreleased
 
 ### Changed
