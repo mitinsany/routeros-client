@@ -6,6 +6,13 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ## Unreleased
 
+### Breaking: connection state ownership
+
+- `Api::$connected` is private on every PHP branch, starting with PHP 5.4.
+  Replace `$client->connected` reads with `$client->isConnected()`.
+  Remove direct writes: use `connect()` or `disconnect()` instead.
+  The getter reports local authentication state, not a socket liveness probe.
+
 ### Added
 
 - RouterOS AUTO, PLAIN and LEGACY authentication modes.
