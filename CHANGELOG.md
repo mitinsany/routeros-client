@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - `LoginMode` is a native string-backed enum; authentication dispatch uses
   an exhaustive `match` over its cases.
 - Read options use an internal value object with promoted `readonly` properties.
