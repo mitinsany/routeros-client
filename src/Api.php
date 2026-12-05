@@ -19,7 +19,7 @@ class Api
     public $errorNo;
     public $errorString;
     public $attempts = 5;
-    public $connected = false;
+    private $connected = false;
     public $delay = 3;
     public $port = 8728;
     public $timeout = 3;
@@ -57,6 +57,16 @@ class Api
         $this->disconnect();
 
         return false;
+    }
+
+    /**
+     * Reports whether this client completed authentication and was not disconnected.
+     *
+     * @return bool This flag does not probe whether the remote socket is still alive.
+     */
+    public function isConnected(): bool
+    {
+        return $this->connected;
     }
 
     /**
