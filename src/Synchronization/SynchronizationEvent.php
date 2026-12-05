@@ -9,20 +9,40 @@ namespace MitinSany\RouterOS\Synchronization;
  */
 final class SynchronizationEvent
 {
+    /**
+     * @var string SynchronizationEventType value.
+     */
     private $type;
+    /**
+     * @var string|null RouterOS section path.
+     */
     private $path;
+    /**
+     * @var string|null Record identifier.
+     */
     private $id;
+    /**
+     * @var string|null Move destination identifier.
+     */
     private $beforeId;
+    /**
+     * @var string|null Failed SynchronizationOperation value.
+     */
     private $operation;
+    /**
+     * @var string|null Unformatted diagnostic text.
+     */
     private $message;
 
     /**
-     * @param string $type SynchronizationEventType value.
-     * @param string|null $path RouterOS section.
-     * @param string|null $id RouterOS record identifier.
+     * Stores immutable event metadata without configuration attributes.
+     *
+     * @param string $type SynchronizationEventType constant.
+     * @param string|null $path RouterOS section path.
+     * @param string|null $id Record identifier.
      * @param string|null $beforeId Destination identifier for a move.
-     * @param string|null $operation SynchronizationOperation value on failure.
-     * @param string|null $message Diagnostic text, not a formatted event.
+     * @param string|null $operation Failed SynchronizationOperation value.
+     * @param string|null $message Unformatted diagnostic text.
      */
     public function __construct($type, $path = null, $id = null, $beforeId = null, $operation = null, $message = null)
     {
@@ -34,37 +54,61 @@ final class SynchronizationEvent
         $this->message = $message;
     }
 
-    /** @return string SynchronizationEventType value. */
+    /**
+     * Returns the event kind.
+     *
+     * @return string
+     */
     public function getType(): string
     {
         return $this->type;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the section path, or null for a general validation error.
+     *
+     * @return string|null
+     */
     public function getPath()
     {
         return $this->path;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the record identifier when available.
+     *
+     * @return string|null
+     */
     public function getId()
     {
         return $this->id;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the destination identifier for a successful move.
+     *
+     * @return string|null
+     */
     public function getBeforeId()
     {
         return $this->beforeId;
     }
 
-    /** @return string|null SynchronizationOperation value on failure. */
+    /**
+     * Returns the failed mutation kind, or null for other events.
+     *
+     * @return string|null
+     */
     public function getOperation()
     {
         return $this->operation;
     }
 
-    /** @return string|null */
+    /**
+     * Returns diagnostic text, or null when the event has no message.
+     *
+     * @return string|null
+     */
     public function getMessage()
     {
         return $this->message;

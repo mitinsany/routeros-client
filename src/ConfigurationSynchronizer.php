@@ -17,31 +17,70 @@ use MitinSany\RouterOS\Synchronization\SynchronizationEvent;
  */
 class ConfigurationSynchronizer
 {
+    /**
+     * @var array Caller-defined variables.
+     */
     private $vars = [];
+    /**
+     * @var callable|null Synchronous caller-owned event consumer.
+     */
     private $eventHandler;
+    /**
+     * @var bool Failure flag reset at the start of update().
+     */
     private $hasErrors = false;
+    /**
+     * @var bool Stored legacy setting; currently does not filter events.
+     */
     private $showIgnored = false;
+    /**
+     * @var mixed Caller context metadata; not included in events automatically.
+     */
     private $currentContext = '--internal--';
 
+    /**
+     * @var array Desired records indexed by internal section key.
+     */
     private $configurations = [];
+    /**
+     * @var array Ignore rules indexed by section key.
+     */
     private $ignoreRules = [];
+    /**
+     * @var array Pass rules indexed by section key.
+     */
     private $passRules = [];
+    /**
+     * @var array Registered section definitions and read options.
+     */
     private $sections = [];
+    /**
+     * @var string[] Configuration aliases mapped to RouterOS paths.
+     */
     private $commands = [];
+    /**
+     * @var bool Whether mutation failures permit independent work to continue.
+     */
     private $continueOnError = false;
 
     /**
-     * Rejects property access; variables are available through explicit methods.
+     * Rejects property reads; use explicit variable accessors.
      *
-     * @return void
-     * @throws \LogicException Always.
+     * @param string $name Requested property name.
+     * @return mixed
+     * @throws \LogicException Always; no value is returned.
      */
     public function __get($name)
     {
         throw new \LogicException('Use getters and setters instead of property access.');
     }
 
-    /** @return void
+    /**
+     * Rejects property writes; use setVariable() or a setting method.
+     *
+     * @param string $name Requested property name.
+     * @param mixed $value Rejected property value.
+     * @return void
      * @throws \LogicException Always.
      */
     public function __set($name, $value)
@@ -49,13 +88,22 @@ class ConfigurationSynchronizer
         throw new \LogicException('Use getters and setters instead of property access.');
     }
 
-    /** @return bool */
+    /**
+     * Reports inaccessible properties as absent.
+     *
+     * @param string $name Requested property name.
+     * @return bool
+     */
     public function __isset($name)
     {
         return false;
     }
 
-    /** @return void
+    /**
+     * Rejects property removal; use unsetVariable().
+     *
+     * @param string $name Requested property name.
+     * @return void
      * @throws \LogicException Always.
      */
     public function __unset($name)
@@ -63,13 +111,24 @@ class ConfigurationSynchronizer
         throw new \LogicException('Use unsetVariable() instead of property access.');
     }
 
-    /** @return mixed */
+    /**
+     * Returns a variable value or null when not set.
+     *
+     * @param string $key Variable name.
+     * @return mixed
+     */
     public function getVariable($key)
     {
         return isset($this->vars[$key]) ? $this->vars[$key] : null;
     }
 
-    /** @return void */
+    /**
+     * Assigns a variable, removing it when the value is null.
+     *
+     * @param string $key Variable name.
+     * @param mixed $value Variable value; null removes the entry.
+     * @return void
+     */
     public function setVariable($key, $value): void
     {
         if ($value === null) {
@@ -80,19 +139,35 @@ class ConfigurationSynchronizer
         $this->vars[$key] = $value;
     }
 
-    /** @return bool */
+    /**
+     * Checks whether a variable has a non-null value.
+     *
+     * @param string $key Variable name.
+     * @return bool
+     */
     public function hasVariable($key): bool
     {
         return isset($this->vars[$key]);
     }
 
-    /** @return void */
+    /**
+     * Removes a variable by name.
+     *
+     * @param string $key Variable name.
+     * @return void
+     */
     public function unsetVariable($key): void
     {
         unset($this->vars[$key]);
     }
 
-    /** @return array */
+    /**
+     * Returns a copy of the variable array, not a reference.
+     *
+     * Objects contained in values are not deep-cloned.
+     *
+     * @return array
+     */
     public function getVariables(): array
     {
         return $this->vars;
@@ -101,9 +176,11 @@ class ConfigurationSynchronizer
     /**
      * Replaces the event consumer, or detaches it when null.
      *
-     * @param callable|null $handler Receives one SynchronizationEvent.
+     * Consumers run synchronously; their exceptions propagate when events are emitted.
+     *
+     * @param callable|null $handler Receives one SynchronizationEvent; its return value is ignored.
      * @return self
-     * @throws \InvalidArgumentException When the handler is not callable.
+     * @throws \InvalidArgumentException The consumer is not callable or null.
      */
     public function setEventHandler($handler): self
     {
@@ -115,55 +192,133 @@ class ConfigurationSynchronizer
         return $this;
     }
 
-    /** @return bool */
+    /**
+     * Returns the stored legacy show-ignored setting.
+     *
+     * Skip events currently do not depend on this setting.
+     *
+     * @return bool
+     */
     public function isShowIgnored(): bool
     {
         return $this->showIgnored;
     }
 
-    /** @return void */
+    /**
+     * Stores the legacy show-ignored setting without filtering emitted events.
+     *
+     * @param mixed $enabled Boolean-cast setting.
+     * @return void
+     */
     public function setShowIgnored($enabled): void
     {
         $this->showIgnored = (bool) $enabled;
     }
 
-    /** @return mixed */
+    /**
+     * Returns caller-defined context metadata.
+     *
+     * This metadata is not automatically included in emitted events.
+     *
+     * @return mixed
+     */
     public function getCurrentContext()
     {
         return $this->currentContext;
     }
 
-    /** @return void */
+    /**
+     * Stores context metadata without changing event payloads.
+     *
+     * @param mixed $context Caller-defined metadata.
+     * @return void
+     */
     public function setCurrentContext($context): void
     {
         $this->currentContext = $context;
     }
 
+    /**
+     * Returns a variable through the explicit variable getter.
+     *
+     * @param string $key Variable name.
+     * @return mixed
+     */
     public function variable($key)
     {
         return $this->getVariable($key);
     }
 
+    /**
+     * Adds configuration from the trailing key=value arguments.
+     *
+     * Trailing words are accepted through the variadic arguments parameter.
+     *
+     * @param string $cmd Section alias or RouterOS path.
+     * @param string[] ...$arguments Variadic key=value words.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function configureWithArguments($cmd, ...$arguments)
     {
         return $this->config($cmd, $arguments);
     }
 
+    /**
+     * Prepends configuration from the trailing key=value arguments.
+     *
+     * Trailing words are accepted through the variadic arguments parameter.
+     *
+     * @param string $cmd Section alias or RouterOS path.
+     * @param string[] ...$arguments Variadic key=value words.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function configureReversedWithArguments($cmd, ...$arguments)
     {
         return $this->config($cmd, $arguments, true);
     }
 
+    /**
+     * Adds an ignore rule from the trailing key=value arguments.
+     *
+     * Trailing words are accepted through the variadic arguments parameter.
+     *
+     * @param string $cmd Section alias or RouterOS path.
+     * @param string[] ...$arguments Variadic key=value words.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function ignoreWithArguments($cmd, ...$arguments)
     {
         return $this->ignore($cmd, $arguments);
     }
 
+    /**
+     * Adds a pass rule from the trailing key=value arguments.
+     *
+     * Trailing words are accepted through the variadic arguments parameter.
+     *
+     * @param string $cmd Section alias or RouterOS path.
+     * @param string[] ...$arguments Variadic key=value words.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function passWithArguments($cmd, ...$arguments)
     {
         return $this->pass($cmd, $arguments);
     }
 
+    /**
+     * Reads and applies define/config/ignore/pass directives in file order.
+     *
+     * Returns false for file or grammar errors. Earlier directives may already have
+     * been applied; parsing is not transactional.
+     *
+     * @param string $file Configuration file path.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function parseFile($file)
     {
         $lines = @file($file, FILE_IGNORE_NEW_LINES);
@@ -209,6 +364,12 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Substitutes known {{variable}} placeholders, leaving unknown ones intact.
+     *
+     * @param mixed $string String to substitute; non-strings are returned unchanged.
+     * @return mixed
+     */
     public function replace($string)
     {
         if (!is_string($string)) {
@@ -224,15 +385,25 @@ class ConfigurationSynchronizer
         }, $string);
     }
 
+    /**
+     * Marks failure and synchronously emits a general ERROR event.
+     *
+     * @param string $message Diagnostic text.
+     * @return false
+     * @throws \Throwable An event-consumer exception propagates to the caller.
+     */
     public function error($message)
     {
         return $this->reportError($message);
     }
 
     /**
-     * Keeps reconciling independent records and sections after RouterOS operation failures.
+     * Allows independent records to continue after mutation failures.
      *
-     * Failures are emitted to the configured event handler.
+     * Read/validation failures remain terminal. Event-handler failures are not caught.
+     *
+     * @param mixed $enabled Boolean-cast setting.
+     * @return self
      */
     public function continueOnError($enabled = true)
     {
@@ -241,6 +412,13 @@ class ConfigurationSynchronizer
         return $this;
     }
 
+    /**
+     * Stores and returns a variable value, including null.
+     *
+     * @param string $key Variable name.
+     * @param mixed $value Value to store without null-as-removal handling.
+     * @return mixed
+     */
     public function define($key, $value = null)
     {
         $this->vars[$key] = $value;
@@ -248,6 +426,15 @@ class ConfigurationSynchronizer
         return $value;
     }
 
+    /**
+     * Stores one desired record after normalizing its attributes.
+     *
+     * @param string $reference Section alias or RouterOS path.
+     * @param array|false $attributes Attribute map, key=value word list, or false for none.
+     * @param bool $reverse Prepend rather than append the desired record.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function config($reference, $attributes, $reverse = false)
     {
         $attributes = $this->normaliseAttributes($attributes);
@@ -269,6 +456,13 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Registers a named configuration path for call().
+     *
+     * @param string $alias Configuration command alias.
+     * @param string $cmd RouterOS section path.
+     * @return bool
+     */
     public function cmd($alias, $cmd)
     {
         $this->commands[$alias] = $cmd;
@@ -276,16 +470,43 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Registers attributes that protect matching records from synchronization.
+     *
+     * @param string $reference Section alias or RouterOS path.
+     * @param array|false $attributes Attribute map or key=value word list.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function ignore($reference, $attributes)
     {
         return $this->addRule($this->ignoreRules, $this->referenceKey($reference), $attributes);
     }
 
+    /**
+     * Registers a rule limiting which records synchronization manages.
+     *
+     * @param string $reference Section alias or RouterOS path.
+     * @param array|false $attributes Attribute map or key=value word list.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function pass($reference, $attributes)
     {
         return $this->addRule($this->passRules, $this->referenceKey($reference), $attributes);
     }
 
+    /**
+     * Registers a section path, reconciliation mode, matching keys and defaults.
+     *
+     * @param string $alias Section alias.
+     * @param string $path RouterOS section path.
+     * @param string $type SectionType constant.
+     * @param string[]|string|false|null $keys Matching field names or a comma-separated list.
+     * @param array|false $defaults Default attributes applied before matching and mutation.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function section($alias, $path, $type, $keys = false, $defaults = false)
     {
         $allowedTypes = [SectionType::VALUE, SectionType::SET, SectionType::ADD_SET, SectionType::ADD_SET_ORDER];
@@ -309,9 +530,13 @@ class ConfigurationSynchronizer
     }
 
     /**
-     * Limits the properties and records read for one configuration section.
+     * Restricts a section read using optional properties and ordered query words.
      *
-     * Query words must be complete RouterOS API words such as ?comment=sync.
+     * @param string $reference Section alias or RouterOS path.
+     * @param string[]|string|false $proplist Requested properties, or false for no restriction.
+     * @param string[] $queryWords Ordered raw RouterOS query words beginning with ?.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
      */
     public function readOptions($reference, $proplist = false, $queryWords = [])
     {
@@ -339,6 +564,14 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Stores desired attributes under a previously registered command alias.
+     *
+     * @param string $cmd Registered configuration command alias.
+     * @param array|false $args Desired attributes.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function call($cmd, $args)
     {
         if (!isset($this->commands[$cmd])) {
@@ -348,6 +581,17 @@ class ConfigurationSynchronizer
         return $this->config($this->commands[$cmd], $args);
     }
 
+    /**
+     * Synchronizes all configured sections and standalone configurations.
+     *
+     * Resets only the per-run failure flag, not the caller's event collection.
+     * Tolerant mode returns true after completed processing despite mutation errors.
+     *
+     * @param object $conn RouterOS-compatible client with the required command methods.
+     * @param mixed $ret Reserved compatibility argument; currently ignored.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function update($conn, $ret = false)
     {
         $this->hasErrors = false;
@@ -370,6 +614,14 @@ class ConfigurationSynchronizer
         return $this->continueOnError || !$this->hasErrors;
     }
 
+    /**
+     * Synchronizes one registered section by alias or path.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param string $reference Registered section alias or path.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     public function updateSection($conn, $reference)
     {
         $alias = $this->sectionForReference($reference);
@@ -404,6 +656,15 @@ class ConfigurationSynchronizer
         return $this->updateListSection($conn, $alias, $section, $this->normaliseRecords($current));
     }
 
+    /**
+     * Applies standalone set requests after pass/ignore filtering.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param string $key Internal section key.
+     * @param array[] $configurations Desired attribute records.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function updateStandalone($conn, $key, array $configurations)
     {
         if (!is_object($conn) || !method_exists($conn, 'set')) {
@@ -433,6 +694,16 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Updates only changed fields of a singleton section.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param string $alias Section alias.
+     * @param array $section Normalized section definition.
+     * @param array $current Current singleton record or record list.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function updateValueSection($conn, $alias, array $section, $current)
     {
         if (!is_object($conn) || !method_exists($conn, 'set')) {
@@ -474,6 +745,16 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Matches current records and applies the section reconciliation mode.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param string $alias Section alias.
+     * @param array $section Normalized section definition.
+     * @param array[] $current Current RouterOS records.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function updateListSection($conn, $alias, array $section, array $current)
     {
         $type = $section['type'];
@@ -559,6 +840,16 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Adds desired records that have no matched static record.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param array $section Normalized section definition.
+     * @param array[] $desired Normalized desired records.
+     * @param array $matched Desired indexes mapped to matched IDs; updated by reference.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function addMissing($conn, array $section, array $desired, array &$matched)
     {
         if (!method_exists($conn, 'add')) {
@@ -591,6 +882,16 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Moves matched record IDs toward their desired relative order.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param string $path RouterOS section path.
+     * @param array $matched Desired indexes mapped to matched IDs.
+     * @param string[] $currentOrder Current order of matched IDs.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function orderRecords($conn, $path, array $matched, array $currentOrder)
     {
         if (!method_exists($conn, 'move')) {
@@ -628,6 +929,15 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Removes one identified record and reports its result.
+     *
+     * @param object $conn RouterOS-compatible client.
+     * @param string $path RouterOS section path.
+     * @param string|null $id Record identifier.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function remove($conn, $path, $id)
     {
         if ($id === null || !method_exists($conn, 'remove')) {
@@ -641,6 +951,14 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Checks default/dynamic protection and ownership rules before deletion.
+     *
+     * @param string $alias Section alias.
+     * @param array $section Normalized section definition.
+     * @param array $record Current RouterOS record.
+     * @return bool
+     */
     private function mayRemove($alias, array $section, array $record)
     {
         if ($this->isDefault($record) || $this->isDynamic($record)) {
@@ -656,16 +974,35 @@ class ConfigurationSynchronizer
         return false;
     }
 
+    /**
+     * Merges defaults and desired attributes, then substitutes variables.
+     *
+     * @param array $section Normalized section definition.
+     * @param array $configuration Desired attributes.
+     * @return array
+     */
     private function desiredAttributes(array $section, array $configuration)
     {
         return $this->replaceAttributes(array_merge($section['defaults'], $configuration));
     }
 
+    /**
+     * Returns desired records registered under a section alias.
+     *
+     * @param string $alias Section alias.
+     * @return array[]
+     */
     private function sectionConfigurations($alias)
     {
         return isset($this->configurations[$alias]) ? $this->configurations[$alias] : [];
     }
 
+    /**
+     * Resolves a section alias or creates an internal standalone path key.
+     *
+     * @param string $reference Section alias or RouterOS path.
+     * @return string
+     */
     private function referenceKey($reference)
     {
         $alias = $this->sectionForReference($reference);
@@ -673,6 +1010,12 @@ class ConfigurationSynchronizer
         return $alias === false ? 'path:' . $reference : $alias;
     }
 
+    /**
+     * Resolves a registered section alias by alias or path.
+     *
+     * @param string $reference Section alias or RouterOS path.
+     * @return string|false
+     */
     private function sectionForReference($reference)
     {
         if (isset($this->sections[$reference])) {
@@ -687,11 +1030,23 @@ class ConfigurationSynchronizer
         return false;
     }
 
+    /**
+     * Extracts a RouterOS path from an internal configuration key.
+     *
+     * @param string $key Internal path key.
+     * @return string
+     */
     private function pathFromKey($key)
     {
         return substr($key, 0, 5) === 'path:' ? substr($key, 5) : $key;
     }
 
+    /**
+     * Converts a matching-key list to its array representation.
+     *
+     * @param string[]|string|false|null $keys Matching keys.
+     * @return string[]
+     */
     private function normaliseKeys($keys)
     {
         if ($keys === false || $keys === null || $keys === '') {
@@ -704,6 +1059,12 @@ class ConfigurationSynchronizer
         return preg_split('/\s*,\s*/', $keys);
     }
 
+    /**
+     * Normalizes attribute maps and legacy key=value word lists.
+     *
+     * @param mixed $attributes Candidate attribute array, or false for none.
+     * @return array|false
+     */
     private function normaliseAttributes($attributes)
     {
         if ($attributes === false) {
@@ -729,6 +1090,12 @@ class ConfigurationSynchronizer
         return $normalised;
     }
 
+    /**
+     * Converts a singleton record or a record list to a record list.
+     *
+     * @param mixed $records Current read result to normalize.
+     * @return array[]
+     */
     private function normaliseRecords($records)
     {
         if (!is_array($records) || count($records) === 0) {
@@ -742,6 +1109,14 @@ class ConfigurationSynchronizer
         return $records;
     }
 
+    /**
+     * Parses key=value words and reports malformed attributes with a line number.
+     *
+     * @param string[] $parts Attribute words.
+     * @param int $lineNumber One-based configuration line number.
+     * @return array|false
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function parseAttributes(array $parts, $lineNumber)
     {
         $attributes = [];
@@ -758,6 +1133,15 @@ class ConfigurationSynchronizer
         return $attributes;
     }
 
+    /**
+     * Normalizes and appends a pass or ignore rule.
+     *
+     * @param array $rules Rules indexed by section key; updated by reference.
+     * @param string $key Internal section key.
+     * @param array|false $attributes Rule attribute map or key=value word list.
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function addRule(&$rules, $key, $attributes)
     {
         $attributes = $this->normaliseAttributes($attributes);
@@ -772,6 +1156,12 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Substitutes variable placeholders in string attribute values.
+     *
+     * @param array $attributes Attribute names and values.
+     * @return array
+     */
     private function replaceAttributes(array $attributes)
     {
         foreach ($attributes as $key => $value) {
@@ -781,11 +1171,25 @@ class ConfigurationSynchronizer
         return $attributes;
     }
 
+    /**
+     * Checks whether an ignore rule matches a record.
+     *
+     * @param string $key Internal section key.
+     * @param array $attributes Candidate record attributes.
+     * @return bool
+     */
     private function isIgnored($key, array $attributes)
     {
         return $this->matchesRules($this->ignoreRules, $key, $attributes);
     }
 
+    /**
+     * Checks pass rules, allowing all records when no pass rules exist.
+     *
+     * @param string $key Internal section key.
+     * @param array $attributes Candidate record attributes.
+     * @return bool
+     */
     private function isPassed($key, array $attributes)
     {
         if (!isset($this->passRules[$key])) {
@@ -795,6 +1199,14 @@ class ConfigurationSynchronizer
         return $this->matchesRules($this->passRules, $key, $attributes);
     }
 
+    /**
+     * Checks whether any rule registered for a section matches.
+     *
+     * @param array $rules Rules indexed by section key.
+     * @param string $key Internal section key.
+     * @param array $attributes Candidate record attributes.
+     * @return bool
+     */
     private function matchesRules(array $rules, $key, array $attributes)
     {
         if (!isset($rules[$key])) {
@@ -809,6 +1221,13 @@ class ConfigurationSynchronizer
         return false;
     }
 
+    /**
+     * Compares all rule attributes using legacy value comparison.
+     *
+     * @param array $attributes Candidate record attributes.
+     * @param array $rule Required attribute values.
+     * @return bool
+     */
     private function matches(array $attributes, array $rule)
     {
         foreach ($rule as $key => $value) {
@@ -820,16 +1239,36 @@ class ConfigurationSynchronizer
         return true;
     }
 
+    /**
+     * Checks the normalized default-record marker.
+     *
+     * @param array $record Current RouterOS record.
+     * @return bool
+     */
     private function isDefault(array $record)
     {
         return isset($record['default']) && ValueComparison::normalise($record['default']) === 'true';
     }
 
+    /**
+     * Checks the normalized dynamic-record marker.
+     *
+     * @param array $record Current RouterOS record.
+     * @return bool
+     */
     private function isDynamic(array $record)
     {
         return isset($record['dynamic']) && ValueComparison::normalise($record['dynamic']) === 'true';
     }
 
+    /**
+     * Finds the next desired record that already has a matched ID.
+     *
+     * @param array $matched Desired indexes mapped to matched IDs.
+     * @param int $index Current desired position.
+     * @param int $count Number of desired records.
+     * @return string|null
+     */
     private function nextMatchedId(array $matched, $index, $count): ?string
     {
         for ($position = $index + 1; $position < $count; $position++) {
@@ -841,7 +1280,16 @@ class ConfigurationSynchronizer
         return null;
     }
 
-    /** @return bool Whether reconciliation may continue after this mutation failure. */
+    /**
+     * Reports a mutation error and returns whether processing may continue.
+     *
+     * @param string $operation SynchronizationOperation constant.
+     * @param string $path RouterOS section path.
+     * @param string|null $id Record identifier.
+     * @param object|null $conn Optional client exposing getErrorString().
+     * @return bool
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
+     */
     private function operationFailed($operation, $path, $id = null, $conn = null)
     {
         $error = is_object($conn) && method_exists($conn, 'getErrorString') ? $conn->getErrorString() : null;
@@ -851,9 +1299,14 @@ class ConfigurationSynchronizer
     }
 
     /**
-     * Marks a failure before notifying the optional caller-owned consumer.
+     * Marks failure before synchronously reporting structured ERROR metadata.
      *
+     * @param string|null $message Unformatted diagnostic text.
+     * @param string|null $path RouterOS section path.
+     * @param string|null $id Record identifier.
+     * @param string|null $operation Failed SynchronizationOperation value.
      * @return false
+     * @throws \Throwable An event consumer or client exception propagates to the caller.
      */
     private function reportError($message, $path = null, $id = null, $operation = null): bool
     {
@@ -871,9 +1324,11 @@ class ConfigurationSynchronizer
     }
 
     /**
-     * Emits immediately without retaining the event or intercepting handler exceptions.
+     * Calls the optional consumer without storing the event or catching its exceptions.
      *
+     * @param \MitinSany\RouterOS\Synchronization\SynchronizationEvent $event Immutable event metadata.
      * @return void
+     * @throws \Throwable An event-consumer exception propagates to the caller.
      */
     private function emit(SynchronizationEvent $event): void
     {
@@ -882,6 +1337,16 @@ class ConfigurationSynchronizer
         }
     }
 
+    /**
+     * Emits successful operation or skip metadata without formatting or storage.
+     *
+     * @param string $event SynchronizationEventType constant.
+     * @param string $path RouterOS section path.
+     * @param string|null $id Record identifier.
+     * @param string|null $before Destination identifier for a move.
+     * @return void
+     * @throws \Throwable An event-consumer exception propagates to the caller.
+     */
     private function log($event, $path, $id = null, $before = null): void
     {
         $this->emit(new SynchronizationEvent($event, $path, $id, $before));
