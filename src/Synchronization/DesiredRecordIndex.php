@@ -11,12 +11,33 @@ namespace MitinSany\RouterOS\Synchronization;
  */
 final class DesiredRecordIndex
 {
+    /**
+     * @var array[] Desired attribute records.
+     */
     private $desired;
+    /**
+     * @var string[] Ordered matching fields.
+     */
     private $keys;
+    /**
+     * @var array Serialized keys mapped to queues of desired indexes.
+     */
     private $index;
+    /**
+     * @var bool[] Desired indexes already consumed by static matches.
+     */
     private $matched = [];
+    /**
+     * @var int[] Current bucket offsets keyed by serialized matching values.
+     */
     private $cursors = [];
 
+    /**
+     * Builds a desired-record index with queues for duplicate matching keys.
+     *
+     * @param array[] $desired Desired attribute records.
+     * @param string[] $keys Ordered matching field names.
+     */
     public function __construct(array $desired, array $keys)
     {
         $this->desired = $desired;
@@ -25,9 +46,12 @@ final class DesiredRecordIndex
     }
 
     /**
-     * Finds a desired index without consuming it; the caller records successful matches.
+     * Finds an available desired index without consuming it.
      *
-     * @return int|string|false Desired array key, or false when no match is available.
+     * The caller marks a successful static match with markMatched().
+     *
+     * @param array $record Current record attributes.
+     * @return int|string|false
      */
     public function find(array $record)
     {
@@ -74,15 +98,25 @@ final class DesiredRecordIndex
     }
 
     /**
-     * Excludes a desired record after matching a static record with a non-null identifier.
+     * Consumes a matched desired index after a successful static-record match.
      *
-     * Dynamic records do not claim a slot because a static record still needs to be added.
+     * Dynamic-record removal does not claim the desired slot.
+     *
+     * @param int|string $index Desired array key.
+     * @return void
      */
     public function markMatched($index): void
     {
         $this->matched[$index] = true;
     }
 
+    /**
+     * Builds key buckets retaining desired-record order.
+     *
+     * @param array[] $desired Desired attribute records.
+     * @param string[] $keys Matching field names.
+     * @return array
+     */
     private function buildDesiredIndex(array $desired, array $keys): array
     {
         $index = [];
@@ -104,6 +138,13 @@ final class DesiredRecordIndex
         return $index;
     }
 
+    /**
+     * Serializes normalized matching fields, preserving binary values.
+     *
+     * @param array $attributes Record attributes.
+     * @param string[] $keys Ordered matching field names.
+     * @return string|false
+     */
     private function matchKey(array $attributes, array $keys)
     {
         $values = [];
@@ -117,6 +158,14 @@ final class DesiredRecordIndex
         return serialize($values);
     }
 
+    /**
+     * Checks every matching field using the legacy comparator.
+     *
+     * @param array $record Current attributes.
+     * @param array $attributes Desired attributes.
+     * @param string[] $keys Matching field names.
+     * @return bool
+     */
     private function keysMatch(array $record, array $attributes, array $keys): bool
     {
         foreach ($keys as $key) {
@@ -132,6 +181,13 @@ final class DesiredRecordIndex
         return true;
     }
 
+    /**
+     * Detects keys requiring the legacy empty/false/no fallback search.
+     *
+     * @param array $record Current attributes.
+     * @param string[] $keys Matching field names.
+     * @return bool
+     */
     private function needsLegacyKeyFallback(array $record, array $keys): bool
     {
         foreach ($keys as $key) {

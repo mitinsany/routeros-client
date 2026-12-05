@@ -14,6 +14,9 @@ final class SectionType
     public const ADD_SET = 'addset';
     public const ADD_SET_ORDER = 'addset_order';
 
+    /**
+     * Prevents instantiation of this constant collection.
+     */
     private function __construct()
     {
     }
