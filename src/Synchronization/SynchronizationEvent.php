@@ -12,20 +12,41 @@ use MitinSany\RouterOS\Enum\SynchronizationOperation;
  */
 final class SynchronizationEvent
 {
+    /**
+     * @var \MitinSany\RouterOS\Enum\SynchronizationEventType Event kind.
+     */
     private $type;
+    /**
+     * @var string|null RouterOS section path.
+     */
     private $path;
+    /**
+     * @var string|null Record identifier.
+     */
     private $id;
+    /**
+     * @var string|null Move destination identifier.
+     */
     private $beforeId;
+    /**
+     * @var \MitinSany\RouterOS\Enum\SynchronizationOperation|null Failed mutation kind.
+     */
     private $operation;
+    /**
+     * @var string|null Unformatted diagnostic text.
+     */
     private $message;
 
     /**
-     * @param SynchronizationEventType $type SynchronizationEventType value.
-     * @param string|null $path RouterOS section.
-     * @param string|null $id RouterOS record identifier.
+     * Stores immutable event metadata without configuration attributes.
+     *
+     * @param \MitinSany\RouterOS\Enum\SynchronizationEventType $type Event kind.
+     * @param string|null $path RouterOS section path.
+     * @param string|null $id Record identifier.
      * @param string|null $beforeId Destination identifier for a move.
-     * @param SynchronizationOperation|null $operation SynchronizationOperation value on failure.
-     * @param string|null $message Diagnostic text, not a formatted event.
+     * @param \MitinSany\RouterOS\Enum\SynchronizationOperation|null $operation Failed mutation kind.
+     * @param string|null $message Unformatted diagnostic text.
+     * @throws \TypeError Event or operation is not the required enum type.
      */
     public function __construct(
         SynchronizationEventType $type,
@@ -43,37 +64,61 @@ final class SynchronizationEvent
         $this->message = $message;
     }
 
-    /** @return SynchronizationEventType */
+    /**
+     * Returns the event kind.
+     *
+     * @return \MitinSany\RouterOS\Enum\SynchronizationEventType
+     */
     public function getType(): SynchronizationEventType
     {
         return $this->type;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the section path, or null for a general validation error.
+     *
+     * @return string|null
+     */
     public function getPath()
     {
         return $this->path;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the record identifier when available.
+     *
+     * @return string|null
+     */
     public function getId()
     {
         return $this->id;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the destination identifier for a successful move.
+     *
+     * @return string|null
+     */
     public function getBeforeId()
     {
         return $this->beforeId;
     }
 
-    /** @return SynchronizationOperation|null */
+    /**
+     * Returns the failed mutation kind, or null for other events.
+     *
+     * @return \MitinSany\RouterOS\Enum\SynchronizationOperation|null
+     */
     public function getOperation(): ?SynchronizationOperation
     {
         return $this->operation;
     }
 
-    /** @return string|null */
+    /**
+     * Returns diagnostic text, or null when the event has no message.
+     *
+     * @return string|null
+     */
     public function getMessage()
     {
         return $this->message;
