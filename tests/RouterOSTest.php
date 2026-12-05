@@ -81,7 +81,7 @@ class RouterOSTest extends TestCase
     {
         $transport = new ScriptedTransport([]);
         $router = new TestRouterOS($transport);
-        $router->readOnly = true;
+        $router->setReadOnly(true);
 
         $this->assertFalse($router->remove('/ip/address', '*1'));
         $this->assertSame([], $transport->sentences);

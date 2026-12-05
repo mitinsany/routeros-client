@@ -12,6 +12,14 @@ only client methods change it. Subclasses do not need write access to this flag.
 This is a breaking change: replace property reads with the method, and remove
 property writes. The getter is local state, not a remote liveness check.
 
+## Implemented: property access
+
+Client and synchronizer properties now use accessors. Settings have getter/setter
+methods; errors, logs and connection state have inspection methods only. Raw
+socket exposure is removed. Timeout changes apply to the active transport as
+well as future connections. Magic variable access is replaced by explicit
+variable methods. See public-contract.md for the migration table.
+
 ## High priority: transport lifecycle
 
 `Api::connect()` can assign `false` to transport when creation fails, but
@@ -65,13 +73,11 @@ callback that cannot complete. Define one failure and cleanup contract.
   inspection of results/errors. Avoid writable public state as a substitute
   for these methods.
 
-Public port/timeout/readOnly are settings, while errors and synchronization
-logs are outputs. Give settings validated accessors and outputs inspection
-methods. In particular, assigning timeout after connecting currently does not
-update the active transport, whereas RouterOS::setTimeout() does.
+Port/timeout/readOnly are settings, while errors and synchronization logs are
+outputs. They now have setting and inspection methods respectively; broader
+setting validation remains future work.
 
-The transport field remains protected for now because RouterOS::setTimeout()
-and test subclasses use it. Introduce a transport interface and explicit
+The transport field remains protected for now as an existing extension seam used by test subclasses. Introduce a transport interface and explicit
 injection/factory boundary before making it private; keep real and fake
 implementations on the same contract. This is possible in PHP 5.4.
 

@@ -4,6 +4,19 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## Property access — Unreleased
+
+### Breaking changes
+
+- Client and synchronizer properties are private: use explicit getters/setters.
+  See `docs/public-contract.md` for the complete migration table.
+- Errors, logs and connection state are read-only through methods. Raw socket
+  access and magic variable access are removed; use `setVariable()/getVariable()`.
+- `setTimeout()` is available on Api, works before connection, validates a
+  non-negative integer and also updates an active transport.
+- Synchronizer connections expose error messages through `getErrorString()`;
+  custom adapters must provide that method to include diagnostic text.
+
 ## Unreleased
 
 ### Breaking: connection state ownership

@@ -23,3 +23,8 @@ Connection state belongs to Api. Keep connected private on every PHP branch;
 expose isConnected() for inspection. Do not introduce a writable public flag or
 a magic compatibility property. Protected members are for intentional subclass
 extension points, not a default for all internal state.
+
+Do not expose public mutable properties or use another object's properties.
+Settings use getters/setters; connection state, diagnostics and result lists
+use inspection methods only. Keep raw socket access internal. Test adapters
+must expose the same inspection contract as the real client.
