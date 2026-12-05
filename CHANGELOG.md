@@ -4,6 +4,15 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## Connection state ownership — Unreleased
+
+### Breaking changes
+
+- `Api::$connected` is private on every PHP branch, starting with PHP 5.4.
+  Replace `$client->connected` reads with `$client->isConnected()`.
+  Remove direct writes: use `connect()` or `disconnect()` instead.
+  The getter reports local authentication state, not a socket liveness probe.
+
 ## PHP 7.0 — Unreleased
 
 ### Changed
