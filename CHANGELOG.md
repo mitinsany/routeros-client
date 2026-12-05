@@ -18,6 +18,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - Docker and CI can verify additional minor-version branches independently.
 - Extracted sentence parsing, value comparison and desired-record indexing into
   internal helpers. These helpers are not part of the supported public API.
