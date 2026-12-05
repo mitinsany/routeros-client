@@ -4,33 +4,26 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## Connection state ownership — Unreleased
+
+### Breaking changes
+
+- `Api::$connected` is private on every PHP branch, starting with PHP 5.4.
+  Replace `$client->connected` reads with `$client->isConnected()`.
+  Remove direct writes: use `connect()` or `disconnect()` instead.
+  The getter reports local authentication state, not a socket liveness probe.
+
 ## PHP 8.4 — Unreleased
 
 ### Changed
 
-- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
-- Connection status uses native asymmetric property visibility:
-  `public private(set) bool $connected`.
+- This line verifies the library on PHP 8.4. Connection state ownership is
+  enforced from PHP 5.4, rather than introduced as an asymmetric public property.
+- Native enum login modes from PHP 8.1 remain mandatory.
 
 ### Breaking changes
 
 - Minimum PHP: 8.4.
-- Callers can read `Api::$connected` but cannot assign to it. Assigning throws
-  `Error`; subclasses must not write or redeclare this private-set property.
-
-### Migration
-
-```php
-// Before: direct assignment could forge the connection status.
-$api->connected = false;
-
-// Now: close the transport and let the client update its status.
-$api->disconnect();
-```
-
-Use `connect()` to authenticate and establish a connected state. Native enum
-login modes introduced on the PHP 8.1 branch remain mandatory.
-
 
 ## PHP 8.3 — Unreleased
 
