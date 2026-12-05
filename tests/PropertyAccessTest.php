@@ -112,6 +112,23 @@ class PropertyAccessTest extends TestCase
         $this->assertSame(['failure'], $sync->getErrors());
     }
 
+    public function testSynchronizationReadsDiagnosticsFromTheRealClient()
+    {
+        $transport = new ScriptedTransport([
+            ['!re', '=name=old'],
+            ['!done'],
+            ['!trap', '=message=operation denied'],
+            ['!done']
+        ]);
+        $router = new TestRouterOS($transport);
+        $sync = new ConfigurationSynchronizer();
+        $sync->section('identity', '/system/identity', 'value');
+        $sync->config('identity', ['name' => 'new']);
+
+        $this->assertFalse($sync->update($router));
+        $this->assertSame(['set failed /system/identity: operation denied'], $sync->getErrors());
+    }
+
     public function testMagicVariableWritesAreRejected()
     {
         $sync = new ConfigurationSynchronizer();
