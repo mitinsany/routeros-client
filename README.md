@@ -2,6 +2,25 @@
 
 An independently authored PHP client for the MikroTik RouterOS API protocol.
 
+## Installation
+
+```sh
+composer require mitinsany/routeros-client
+```
+
+This release is **3.0.0**, API series **3.x**, for PHP
+`>=5.6 <7.0`. To stay in this compatibility series:
+
+```sh
+composer require "mitinsany/routeros-client:^3.0"
+```
+
+Composer selects a suitable stable release for new projects using PHP and
+project requirements. See [the release series table](docs/releases.md) for all
+supported PHP lines and upgrade rules.
+
+## Library
+
 This `php5.6` branch supports PHP `>=5.6 <7.0`.
 The library exposes the `MitinSany\RouterOS` namespace.
 
