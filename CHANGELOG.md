@@ -9,6 +9,9 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 ### Changed
 
 - Documented the complete verified PHP branch matrix and its PHPUnit profiles.
+- The full unsigned upper bound uses an `int|float` type, preserving the
+  numeric literal's representation on platforms with narrower integers.
+  Encoding still accepts only integer lengths, as before.
 - Word-length boundaries are named, private typed integer constants, replacing
   repeated numeric limits without changing any RouterOS bytes.
 - The test transport override uses `#[Override]` so PHP checks the inherited

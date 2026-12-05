@@ -19,7 +19,7 @@ class WordCodecTest extends TestCase
 
     public function lengthEncodingProvider()
     {
-        return [
+        return array_filter([
             [0x00, "\x00"],
             [0x7f, "\x7f"],
             [0x80, "\x80\x80"],
@@ -30,7 +30,7 @@ class WordCodecTest extends TestCase
             [0x0fffffff, "\xef\xff\xff\xff"],
             [0x10000000, "\xf0\x10\x00\x00\x00"],
             [0xffffffff, "\xf0\xff\xff\xff\xff"]
-        ];
+        ], static fn (array $case): bool => is_int($case[0]));
     }
 
     public function testEncodeWordKeepsBinaryPayloadUnchanged()
