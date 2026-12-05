@@ -31,14 +31,14 @@ class ConfigurationSynchronizerTest extends TestCase
         );
     }
 
-    public function testVariablesAreAvailableThroughMagicPropertiesAndReplacement()
+    public function testVariablesAreAvailableThroughAccessorsAndReplacement()
     {
         $synchronizer = new ConfigurationSynchronizer();
-        $synchronizer->router = 'edge';
+        $synchronizer->setVariable('router', 'edge');
 
         $this->assertSame('edge', $synchronizer->variable('router'));
         $this->assertSame('queue-edge', $synchronizer->replace('queue-{{router}}'));
-        $this->assertTrue(isset($synchronizer->router));
+        $this->assertTrue($synchronizer->hasVariable('router'));
     }
 
     public function testUpdateAppliesConfigurationAfterVariableReplacement()
