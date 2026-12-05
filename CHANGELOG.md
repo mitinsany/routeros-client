@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - Full-width word lengths use PHP 8.6's explicit big-endian `L>` formats in
   `pack()` and `unpack()` instead of assembling four bytes manually.
 - Regression tests cover full-width lengths, including the high bit and
