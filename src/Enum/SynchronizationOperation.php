@@ -14,6 +14,9 @@ final class SynchronizationOperation
     const REMOVE = 'remove';
     const MOVE = 'move';
 
+    /**
+     * Prevents instantiation of this constant collection.
+     */
     private function __construct()
     {
     }

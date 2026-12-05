@@ -12,40 +12,84 @@ use MitinSany\RouterOS\Protocol\SentenceWords;
  */
 class RouterOS extends Api
 {
+    /**
+     * @var mixed Stored caller metadata; not a connection endpoint.
+     */
     private $hostname;
+    /**
+     * @var bool Guard for mutating helper methods only.
+     */
     private $readOnly = false;
 
+    /**
+     * @var callable[] Tagged asynchronous reply consumers.
+     */
     private $callbacks = [];
+    /**
+     * @var int Next callback-tag sequence number.
+     */
     private $tagIndex = 1;
 
-    /** @return mixed */
+    /**
+     * Returns the stored hostname metadata.
+     *
+     * This metadata is not used to select a connection endpoint.
+     *
+     * @return mixed
+     */
     public function getHostname()
     {
         return $this->hostname;
     }
 
-    /** @return void */
+    /**
+     * Stores hostname metadata without changing the connection endpoint.
+     *
+     * @param mixed $hostname Caller metadata.
+     * @return void
+     */
     public function setHostname($hostname)
     {
         $this->hostname = $hostname;
     }
 
-    /** @return bool */
+    /**
+     * Reports whether mutating helper methods are disabled.
+     *
+     * This flag does not restrict inherited command() or write().
+     *
+     * @return bool
+     */
     public function isReadOnly(): bool
     {
         return $this->readOnly;
     }
 
-    /** @return void */
+    /**
+     * Enables or disables the mutation guard on command helpers.
+     *
+     * @param mixed $enabled Boolean-cast setting.
+     * @return void
+     */
     public function setReadOnly($enabled)
     {
         $this->readOnly = (bool) $enabled;
     }
 
     /**
-     * Reads records using the RouterOS print command.
+     * Prints records with optional properties, query words and callback dispatch.
      *
-     * @return array|false|string
+     * Synchronous failures return false; callback mode returns a tag.
+     * Query-word ordering is preserved, and attributes are encoded separately.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param string[]|string|false $proplist Requested properties, or false for no restriction.
+     * @param array $args Ordinary print attributes; queries belong in queryWords.
+     * @param bool $assoc Index synchronous records by .id when present.
+     * @param callable|false $callback Tagged callback, or false for a synchronous request.
+     * @param string[] $queryWords Ordered, ready-to-send RouterOS query words.
+     * @return array[]|false|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
      */
     public function getAll($cmd, $proplist = false, $args = [], $assoc = false, $callback = false, $queryWords = [])
     {
@@ -75,25 +119,57 @@ class RouterOS extends Api
         return $records;
     }
 
-    /** @return bool|string */
+    /**
+     * Updates records using the section set command.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param array $args Attributes, including .id when targeting a record.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function set($cmd, $args = [], $callback = false)
     {
         return $this->mutate($this->commandPath($cmd, 'set'), $args, $callback);
     }
 
-    /** @return bool */
+    /**
+     * Requests a device reboot unless the helper mutation guard is enabled.
+     *
+     * @return bool
+     */
     public function reboot()
     {
         return $this->mutate('/system/reboot');
     }
 
-    /** @return bool|string */
+    /**
+     * Requests RouterOS tool/fetch for a URL.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $url Fetch URL.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function fetchUrl($url, $callback = false)
     {
         return $this->mutate('/tool/fetch', ['url' => $url], $callback);
     }
 
-    /** @return bool|string */
+    /**
+     * Cancels tagged requests through the RouterOS cancel command.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string|false $tag Tag to cancel, or false to omit the attribute.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function cancel($tag = false, $callback = false)
     {
         $attributes = $tag === false ? [] : ['tag' => $tag];
@@ -101,7 +177,18 @@ class RouterOS extends Api
         return $this->mutate('/cancel', $attributes, $callback);
     }
 
-    /** @return bool|string */
+    /**
+     * Moves a record before the destination identifier.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param string $id Record identifier.
+     * @param string $before Destination record identifier.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function move($cmd, $id, $before, $callback = false)
     {
         return $this->mutate(
@@ -111,19 +198,51 @@ class RouterOS extends Api
         );
     }
 
-    /** @return bool|string */
+    /**
+     * Adds a record and reports success or a callback tag.
+     *
+     * The synchronous result is boolean; it does not return the !done ret identifier.
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param array $args New record attributes.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function add($cmd, $args = [], $callback = false)
     {
         return $this->mutate($this->commandPath($cmd, 'add'), $args, $callback);
     }
 
-    /** @return bool|string */
+    /**
+     * Removes the record identified by .id.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param string $id Record identifier.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function remove($cmd, $id, $callback = false)
     {
         return $this->mutate($this->commandPath($cmd, 'remove'), ['.id' => $id], $callback);
     }
 
-    /** @return bool|string */
+    /**
+     * Unsets a named attribute on a record.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param string $id Record identifier.
+     * @param string $value Attribute name to unset.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function unsetValue($cmd, $id, $value, $callback = false)
     {
         return $this->mutate(
@@ -133,7 +252,17 @@ class RouterOS extends Api
         );
     }
 
-    /** @return bool|string */
+    /**
+     * Runs a wireless scan on an interface.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $id Interface identifier.
+     * @param string $duration RouterOS duration.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function scan($id, $duration = '00:10:00', $callback = false)
     {
         return $this->mutate(
@@ -143,7 +272,17 @@ class RouterOS extends Api
         );
     }
 
-    /** @return bool|string */
+    /**
+     * Runs the wireless frequency monitor.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $id Interface identifier.
+     * @param string $duration RouterOS duration.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function frequencyMonitor($id, $duration = '00:02:00', $callback = false)
     {
         return $this->mutate(
@@ -154,9 +293,13 @@ class RouterOS extends Api
     }
 
     /**
-     * Starts a tagged listen request and returns its callback tag.
+     * Registers a tagged listen request with a required callback.
      *
+     * @param string $cmd RouterOS section path.
+     * @param array|false $args Listen attributes, or false for none.
+     * @param callable|null $callback Receives (RouterOS, bool, array|null) replies.
      * @return string|false
+     * @throws \Throwable An asynchronous write fails before returning its tag.
      */
     public function listen($cmd, $args = false, $callback = null)
     {
@@ -167,7 +310,18 @@ class RouterOS extends Api
         return $this->request($this->commandPath($cmd, 'listen'), $args === false ? [] : $args, $callback);
     }
 
-    /** @return bool|string */
+    /**
+     * Starts a RouterOS bandwidth test.
+     *
+     * Returns false for a guarded mutation or synchronous failure.
+     *
+     * @param string $address Destination address.
+     * @param string $speed Requested local and remote transmission speed.
+     * @param string $protocol RouterOS bandwidth-test protocol.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails before returning its tag.
+     */
     public function bandwidthTest($address, $speed = '1M', $protocol = 'tcp', $callback = false)
     {
         return $this->mutate(
@@ -178,9 +332,14 @@ class RouterOS extends Api
     }
 
     /**
-     * Dispatches tagged asynchronous replies to their registered callbacks.
+     * Dispatches buffered tagged replies through the registered callbacks.
      *
+     * Reads through !done or !fatal before dispatching; this is not per-sentence
+     * streaming. Read failures return false and record a client diagnostic.
+     *
+     * @param bool $continue Caller-controlled flag, passed by reference.
      * @return bool
+     * @throws \Throwable A callback exception propagates to the caller.
      */
     public function dispatch(&$continue)
     {
@@ -217,6 +376,15 @@ class RouterOS extends Api
         return true;
     }
 
+    /**
+     * Applies the helper mutation guard and converts synchronous results to bool.
+     *
+     * @param string $path Complete command path.
+     * @param array $attributes Command attributes.
+     * @param callable|false $callback Optional tagged callback.
+     * @return bool|string
+     * @throws \Throwable An asynchronous write fails.
+     */
     private function mutate($path, array $attributes = [], $callback = false)
     {
         if ($this->readOnly) {
@@ -231,6 +399,18 @@ class RouterOS extends Api
         return $result !== false;
     }
 
+    /**
+     * Sends a command synchronously or registers its tagged callback.
+     *
+     * Synchronous exceptions are caught and recorded; asynchronous writes can throw.
+     *
+     * @param string $path Complete command path.
+     * @param array $attributes Command attributes.
+     * @param callable|false $callback Callback or synchronous mode.
+     * @param string[] $queryWords Ordered, ready-to-send query words.
+     * @return array[]|false|string
+     * @throws \Throwable An asynchronous write fails.
+     */
     private function request($path, array $attributes, $callback, array $queryWords = [])
     {
         $words = SentenceWords::command($path, $attributes, $queryWords);
@@ -256,6 +436,13 @@ class RouterOS extends Api
         }
     }
 
+    /**
+     * Joins a section path and command action with one separator.
+     *
+     * @param string $cmd RouterOS section path.
+     * @param string $action Action suffix.
+     * @return string
+     */
     private function commandPath($cmd, $action)
     {
         return rtrim($cmd, '/') . '/' . $action;

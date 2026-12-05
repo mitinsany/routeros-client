@@ -17,6 +17,9 @@ final class SynchronizationEventType
     const NO_PASS = 'nopass';
     const ERROR = 'error';
 
+    /**
+     * Prevents instantiation of this constant collection.
+     */
     private function __construct()
     {
     }
