@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - Uses nullable string returns for optional challenges and record identifiers.
 - Uses `void` for internal logging and match bookkeeping.
 - Login mode constants declare public visibility; they still contain strings.
