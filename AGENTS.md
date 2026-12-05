@@ -28,3 +28,7 @@ Do not expose public mutable properties or use another object's properties.
 Settings use getters/setters; connection state, diagnostics and result lists
 use inspection methods only. Keep raw socket access internal. Test adapters
 must expose the same inspection contract as the real client.
+
+Run php tools/check-phpdoc.php when changing source contracts. Keep documented
+parameters aligned with signatures, and review returned data and propagated
+exceptions against the implementation; the audit checks completeness, not semantics.
