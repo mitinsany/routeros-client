@@ -1,5 +1,7 @@
 # Branch maintenance
 
+Stable package versions and their PHP constraints are mapped in [releases.md](releases.md).
+
 Start from PHP 5.4 and carry language changes forward in PHP version order.
 Each branch's `CHANGELOG.md` contains the cumulative changes up to that step.
 Newer branches may intentionally break the public API; read their migration
