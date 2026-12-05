@@ -4,6 +4,17 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## Synchronization enumerations — Unreleased
+
+### Added
+
+- SectionType, ConfigurationDirectiveType, SynchronizationOperation and
+  SynchronizationEventType replace repeated synchronization string literals.
+- Final classes expose string constants on PHP versions before 8.1.
+  Existing section strings remain accepted because constants have the same values.
+
+- File directives and text log values remain unchanged.
+
 ## Property access — Unreleased
 
 ### Fixed
