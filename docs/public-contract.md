@@ -40,6 +40,26 @@ Other setting accessors preserve the previous values without adding validation.
 Attempts/delay/hostname/showIgnored/currentContext remain stored settings; this
 change does not give these previously unused settings new behavior.
 
+## Synchronization enumerations
+
+The Enum namespace contains SectionType (VALUE, SET, ADD_SET, ADD_SET_ORDER),
+ConfigurationDirectiveType (DEFINE, CONFIG, IGNORE, PASS),
+SynchronizationOperation (ADD, SET, REMOVE, MOVE), and SynchronizationEventType
+(ADD, SET, REMOVE, MOVE, IGNORE, NO_PASS). The latter two describe mutations and
+diagnostic events respectively, rather than unrestricted RouterOS command paths.
+
+These are final classes with string constants and private constructors.
+section() accepts their values; existing string-valued calls remain supported.
+
+```php
+use MitinSany\RouterOS\Enum\SectionType;
+
+$sync->section('queues', '/queue/simple', SectionType::ADD_SET, 'name');
+```
+
+Enum values preserve the existing file grammar and text log format, including
+addset_order and nopass. These additions do not introduce structured log DTOs.
+
 ## Api
 
 No public properties. Settings use `isDebug()/setDebug()`,
