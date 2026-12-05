@@ -4,6 +4,21 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## Synchronization enumerations — Unreleased
+
+### Added
+
+- SectionType, ConfigurationDirectiveType, SynchronizationOperation and
+  SynchronizationEventType replace repeated synchronization string literals.
+- Native backed enums are used; section() requires a SectionType case.
+
+### Breaking changes
+
+- Replace section(..., 'addset', ...) with section(..., SectionType::ADD_SET, ...).
+  Strings are rejected with TypeError, without a string compatibility overload.
+
+- File directives and text log values remain unchanged.
+
 ## Property access — Unreleased
 
 ### Fixed
