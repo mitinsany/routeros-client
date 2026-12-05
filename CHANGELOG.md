@@ -4,6 +4,24 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 8.6 — Unreleased
+
+### Changed
+
+- Full-width word lengths use PHP 8.6's explicit big-endian `L>` formats in
+  `pack()` and `unpack()` instead of assembling four bytes manually.
+- Regression tests cover full-width lengths, including the high bit and
+  `0xffffffff`, and verify the unchanged RouterOS wire bytes.
+- The PHP 8.6 test image installs mbstring for PHPUnit. The library itself
+  does not gain a new extension dependency.
+
+### Breaking changes
+
+- Minimum PHP: 8.6. Earlier runtimes do not understand these endian format modifiers.
+- The enum-only login modes, protected connection status and required handling
+  of operation results from the PHP 8.1, 8.4 and 8.5 steps still apply.
+
+
 ## PHP 8.5 — Unreleased
 
 ### Changed

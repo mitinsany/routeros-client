@@ -2,6 +2,7 @@
 
 | Branch | PHP requirement | Runtime profile |
 | --- | --- | --- |
+| `php8.6` | `>=8.6 <9.0` | `php86` |
 | `php8.5` | `>=8.5 <9.0` | `php85` |
 | `php8.4` | `>=8.4 <9.0` | `php84` |
 | `php8.3` | `>=8.3 <9.0` | `php83` |

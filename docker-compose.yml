@@ -67,7 +67,9 @@ services:
       - .:/app
     working_dir: /app
   php86:
-    image: php:8.6-cli
+    build:
+      context: .
+      dockerfile: docker/php86/Dockerfile
     volumes:
       - .:/app
     working_dir: /app

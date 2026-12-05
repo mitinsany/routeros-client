@@ -50,11 +50,7 @@ class WordCodec
                 . chr($length & 0xff);
         }
 
-        return "\xf0"
-            . chr(($length >> 24) & 0xff)
-            . chr(($length >> 16) & 0xff)
-            . chr(($length >> 8) & 0xff)
-            . chr($length & 0xff);
+        return "\xf0" . pack('L>', $length);
     }
 
     /**
@@ -99,10 +95,7 @@ class WordCodec
         if ($value === 0xf0) {
             $suffix = self::readExactly($reader, 4);
 
-            return (ord($suffix[0]) << 24)
-                | (ord($suffix[1]) << 16)
-                | (ord($suffix[2]) << 8)
-                | ord($suffix[3]);
+            return unpack('L>length', $suffix)['length'];
         }
 
         throw new InvalidArgumentException('RouterOS control byte is reserved.');

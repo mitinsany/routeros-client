@@ -9,6 +9,29 @@ use PHPUnit\Framework\TestCase;
 
 class WordCodecTest extends TestCase
 {
+    /** @dataProvider fullWidthLengths */
+    public function testFullWidthLengthsUseNetworkByteOrder($length, $bytes)
+    {
+        $reader = function ($size) use ($bytes) {
+            $this->assertSame(4, $size);
+
+            return $bytes;
+        };
+
+        $this->assertSame($length, WordCodec::decodeLength("\xf0", $reader));
+        $this->assertSame("\xf0" . $bytes, WordCodec::encodeLength($length));
+    }
+
+    public function fullWidthLengths()
+    {
+        return [
+            [0x10000000, "\x10\x00\x00\x00"],
+            [0x12345678, "\x12\x34\x56\x78"],
+            [0x80000000, "\x80\x00\x00\x00"],
+            [0xffffffff, "\xff\xff\xff\xff"]
+        ];
+    }
+
     /**
      * @dataProvider lengthEncodingProvider
      */
