@@ -4,6 +4,20 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 8.3 — Unreleased
+
+### Changed
+
+- Word-length boundaries are named, private typed integer constants, replacing
+  repeated numeric limits without changing any RouterOS bytes.
+- The test transport override uses `#[Override]` so PHP checks the inherited
+  extension point. Added coverage for the maximum 32-bit word length.
+
+### Breaking changes
+
+- The minimum PHP version is now 8.3. Authentication still requires native enums.
+
+
 ## PHP 8.2 — Unreleased
 
 ### Changed

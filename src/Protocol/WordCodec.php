@@ -12,6 +12,12 @@ use UnexpectedValueException;
  */
 class WordCodec
 {
+    private const int SINGLE_BYTE_LIMIT = 0x80;
+    private const int TWO_BYTE_LIMIT = 0x4000;
+    private const int THREE_BYTE_LIMIT = 0x200000;
+    private const int FOUR_BYTE_LIMIT = 0x10000000;
+    private const int MAX_WORD_LENGTH = 0xffffffff;
+
     /**
      * Encodes an unsigned RouterOS word length.
      *
@@ -19,25 +25,25 @@ class WordCodec
      */
     public static function encodeLength($length)
     {
-        if (!is_int($length) || $length < 0 || $length > 0xffffffff) {
+        if (!is_int($length) || $length < 0 || $length > self::MAX_WORD_LENGTH) {
             throw new InvalidArgumentException('RouterOS word length is out of range.');
         }
 
-        if ($length < 0x80) {
+        if ($length < self::SINGLE_BYTE_LIMIT) {
             return chr($length);
         }
 
-        if ($length < 0x4000) {
+        if ($length < self::TWO_BYTE_LIMIT) {
             return chr(($length >> 8) | 0x80) . chr($length & 0xff);
         }
 
-        if ($length < 0x200000) {
+        if ($length < self::THREE_BYTE_LIMIT) {
             return chr(($length >> 16) | 0xc0)
                 . chr(($length >> 8) & 0xff)
                 . chr($length & 0xff);
         }
 
-        if ($length < 0x10000000) {
+        if ($length < self::FOUR_BYTE_LIMIT) {
             return chr(($length >> 24) | 0xe0)
                 . chr(($length >> 16) & 0xff)
                 . chr(($length >> 8) & 0xff)

@@ -16,6 +16,7 @@ class TestApi extends Api
         $this->transport = $scriptedTransport;
     }
 
+    #[\Override]
     protected function createTransport($ip)
     {
         return $this->scriptedTransport;

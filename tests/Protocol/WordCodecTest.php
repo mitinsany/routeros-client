@@ -28,7 +28,8 @@ class WordCodecTest extends TestCase
             [0x1fffff, "\xdf\xff\xff"],
             [0x200000, "\xe0\x20\x00\x00"],
             [0x0fffffff, "\xef\xff\xff\xff"],
-            [0x10000000, "\xf0\x10\x00\x00\x00"]
+            [0x10000000, "\xf0\x10\x00\x00\x00"],
+            [0xffffffff, "\xf0\xff\xff\xff\xff"]
         ];
     }
 
