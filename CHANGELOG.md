@@ -4,6 +4,22 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## Callback synchronization events — Unreleased
+
+### Breaking changes
+
+- setEventHandler($callback) receives immutable SynchronizationEvent DTOs.
+  Passing null detaches the consumer; invalid handlers are rejected.
+- getLogs()/getErrors() and the internal log/error arrays are removed.
+  Applications own collection, formatting and persistence; see
+  docs/synchronization-events.md for migration examples.
+- SynchronizationEventType::ERROR reports validation, read and mutation errors.
+  Mutation diagnostics carry operation/path/id and the unformatted RouterOS
+  message. Configuration attributes are excluded from event payloads.
+- Handler return values are ignored; handler exceptions propagate and stop
+  subsequent work. Update results and continueOnError semantics are preserved.
+- No consumer means no retained events; only a per-run failure flag is stored.
+
 ## Synchronization enumerations — Unreleased
 
 ### Added

@@ -7,6 +7,7 @@ namespace MitinSany\RouterOS\Tests\Synchronization;
 use MitinSany\RouterOS\ConfigurationSynchronizer;
 use MitinSany\RouterOS\Enum\SectionType;
 use MitinSany\RouterOS\Tests\Support\SynchronizingRouter;
+use MitinSany\RouterOS\Tests\Support\EventRecorder;
 use PHPUnit\Framework\TestCase;
 
 class OperationFailureTest extends TestCase
@@ -15,6 +16,7 @@ class OperationFailureTest extends TestCase
     public function testMutationFailuresRespectModeAndPreserveDiagnostics($operation, $tolerant)
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->continueOnError($tolerant);
         $type = $operation === 'value' ? SectionType::VALUE
             : ($operation === 'move' ? SectionType::ADD_SET_ORDER : SectionType::ADD_SET);
@@ -52,8 +54,8 @@ class OperationFailureTest extends TestCase
         if ($operation === 'move' && $tolerant) {
             $errors[] = 'move failed /records *2: operation denied';
         }
-        $this->assertSame($errors, $sync->getErrors());
-        $this->assertSame($sync->getErrors(), $sync->getLogs());
+        $this->assertSame($errors, $recorder->getErrors());
+        $this->assertSame($recorder->getErrors(), $recorder->getLogs());
         $last = end($router->records);
         $this->assertSame($tolerant ? 'getAll' : $actualOperation, $last[0]);
         $this->assertSame($tolerant ? '/system/identity' : '/records', $last[1]);
@@ -70,9 +72,10 @@ class OperationFailureTest extends TestCase
         return $cases;
     }
 
-    public function testStandaloneErrorsContinueAndAreResetOnNextUpdate()
+    public function testStandaloneErrorsContinueWithCallerOwnedRecorder()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->continueOnError();
         $sync->config('/first', ['name' => 'one']);
         $sync->config('/second', ['name' => 'two']);
@@ -80,10 +83,11 @@ class OperationFailureTest extends TestCase
         $router->failures['set'] = true;
 
         $this->assertTrue($sync->update($router));
-        $this->assertSame(['set failed /first', 'set failed /second'], $sync->getErrors());
+        $this->assertSame(['set failed /first', 'set failed /second'], $recorder->getErrors());
         unset($router->failures['set']);
+        $recorder->clear();
         $this->assertTrue($sync->update($router));
-        $this->assertSame([], $sync->getErrors());
-        $this->assertSame(['set /first', 'set /second'], $sync->getLogs());
+        $this->assertSame([], $recorder->getErrors());
+        $this->assertSame(['set /first', 'set /second'], $recorder->getLogs());
     }
 }
