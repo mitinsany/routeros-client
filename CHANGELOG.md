@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - Internal configuration and matching state use typed array and boolean properties.
 - The transport word reader uses an arrow function with lexical `$this` binding.
 - PHPStan explicitly targets PHP 7.4 rather than inferring PHP 7.2 from the
