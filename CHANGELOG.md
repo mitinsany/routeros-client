@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - `Api::connect()` and `Api::command()` use the native `#[NoDiscard]` attribute.
 - Record normalization uses `array_first()` rather than changing an array's
   internal pointer with `reset()`.
