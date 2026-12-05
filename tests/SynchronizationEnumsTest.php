@@ -26,7 +26,7 @@ class SynchronizationEnumsTest extends TestCase
                 'IGNORE' => 'ignore', 'PASS' => 'pass']],
             ['SynchronizationOperation', ['ADD' => 'add', 'SET' => 'set', 'REMOVE' => 'remove', 'MOVE' => 'move']],
             ['SynchronizationEventType', ['ADD' => 'add', 'SET' => 'set', 'REMOVE' => 'remove',
-                'MOVE' => 'move', 'IGNORE' => 'ignore', 'NO_PASS' => 'nopass']]
+                'MOVE' => 'move', 'IGNORE' => 'ignore', 'NO_PASS' => 'nopass', 'ERROR' => 'error']]
         ];
     }
 }

@@ -35,7 +35,7 @@ class ContractTest extends TestCase
             [],
             [
                 'getVariable', 'setVariable', 'getVariables', 'hasVariable', 'unsetVariable',
-                'getLogs', 'getErrors', 'isShowIgnored', 'setShowIgnored',
+                'setEventHandler', 'isShowIgnored', 'setShowIgnored',
                 'getCurrentContext', 'setCurrentContext', 'variable',
                 'configureWithArguments', 'configureReversedWithArguments',
                 'ignoreWithArguments', 'passWithArguments', 'parseFile', 'replace',
