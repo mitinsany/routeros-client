@@ -11,11 +11,11 @@ namespace MitinSany\RouterOS\Synchronization;
  */
 final class DesiredRecordIndex
 {
-    private $desired;
-    private $keys;
-    private $index;
-    private $matched = [];
-    private $cursors = [];
+    private array $desired;
+    private array $keys;
+    private array $index;
+    private array $matched = [];
+    private array $cursors = [];
 
     public function __construct(array $desired, array $keys)
     {

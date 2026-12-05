@@ -4,6 +4,21 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 7.4 — Unreleased
+
+### Changed
+
+- Internal configuration and matching state use typed array and boolean properties.
+- The transport word reader uses an arrow function with lexical `$this` binding.
+- PHPStan explicitly targets PHP 7.4 rather than inferring PHP 7.2 from the
+  separately installed development tools.
+
+### Breaking changes
+
+- The minimum PHP version is now 7.4. PHP 7.3 can continue using the PHP 7.2
+  implementation; no separate 7.3 implementation is needed for the current code.
+
+
 ## PHP 7.2 — Unreleased
 
 ### Changed

@@ -18,12 +18,12 @@ class ConfigurationSynchronizer
     public $showIgnored = false;
     public $currentContext = '--internal--';
 
-    private $configurations = [];
-    private $ignoreRules = [];
-    private $passRules = [];
-    private $sections = [];
-    private $commands = [];
-    private $continueOnError = false;
+    private array $configurations = [];
+    private array $ignoreRules = [];
+    private array $passRules = [];
+    private array $sections = [];
+    private array $commands = [];
+    private bool $continueOnError = false;
 
     public function __get($name)
     {
