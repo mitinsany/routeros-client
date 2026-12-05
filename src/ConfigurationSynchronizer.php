@@ -755,11 +755,11 @@ class ConfigurationSynchronizer
     }
 
     /** @return bool Whether reconciliation may continue after this mutation failure. */
-    private function operationFailed($operation, $path, $id = null, $conn = null)
+    private function operationFailed($operation, $path, $id = null, ?object $conn = null): bool
     {
         $message = $operation . ' failed ' . $path . ($id === null ? '' : ' ' . $id);
         if (
-            is_object($conn) && isset($conn->errorString) && is_string($conn->errorString)
+            $conn !== null && isset($conn->errorString) && is_string($conn->errorString)
             && $conn->errorString !== ''
         ) {
             $message .= ': ' . $conn->errorString;

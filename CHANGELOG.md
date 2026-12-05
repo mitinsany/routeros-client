@@ -4,6 +4,20 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 7.2 — Unreleased
+
+### Changed
+
+- The internal mutation-error handler declares a nullable `object` connection
+  parameter and a boolean result.
+- Development analysis uses PHPStan 1.12, which can run on PHP 7.2 and supports
+  later PHP 7 syntax. It remains independent of the root Composer autoloader.
+
+### Breaking changes
+
+- The minimum PHP version is now 7.2.
+
+
 ## PHP 7.1 — Unreleased
 
 ### Changed

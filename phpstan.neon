@@ -1,6 +1,4 @@
-includes:
-    - tools/vendor/phpstan/phpstan/conf/config.level0.neon
-
 parameters:
-    autoload_directories:
+    level: 0
+    scanDirectories:
         - src
