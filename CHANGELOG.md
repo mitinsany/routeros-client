@@ -4,6 +4,39 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 8.5 — Unreleased
+
+### Changed
+
+- `Api::connect()` and `Api::command()` use the native `#[NoDiscard]` attribute.
+- Record normalization uses `array_first()` rather than changing an array's
+  internal pointer with `reset()`.
+
+### Breaking changes
+
+- Minimum PHP: 8.5.
+- Ignoring the result of `connect()` or `command()` now emits `E_USER_WARNING`.
+  Applications converting warnings to exceptions must update their call sites.
+
+### Migration
+
+```php
+// Before: the result was silently ignored.
+$api->connect($host, $user, $password, LoginMode::PLAIN);
+
+// Now: consume and handle the result.
+if (!$api->connect($host, $user, $password, LoginMode::PLAIN)) {
+    throw new RuntimeException($api->errorString);
+}
+
+// Explicitly discarding an unneeded result is supported by PHP 8.5.
+(void) $api->command('/interface/print');
+```
+
+The enum requirement and private write access to connection status from earlier
+steps continue to apply.
+
+
 ## PHP 8.4 — Unreleased
 
 ### Changed

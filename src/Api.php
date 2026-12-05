@@ -32,6 +32,7 @@ class Api
      *
      * @return bool True after a !done reply.
      */
+    #[\NoDiscard]
     public function connect($ip, $login, $password, LoginMode $loginMode = LoginMode::AUTO): bool
     {
         $this->connected = false;
@@ -195,6 +196,7 @@ class Api
      *
      * @return array|false
      */
+    #[\NoDiscard]
     public function command($com, $arr = [])
     {
         $words = SentenceWords::command($com, $arr);

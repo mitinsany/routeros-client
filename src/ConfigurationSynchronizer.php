@@ -645,7 +645,7 @@ class ConfigurationSynchronizer
         if (!is_array($records) || count($records) === 0) {
             return [];
         }
-        $first = reset($records);
+        $first = array_first($records);
         if (!is_array($first)) {
             return [$records];
         }

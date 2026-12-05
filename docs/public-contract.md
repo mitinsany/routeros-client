@@ -11,6 +11,9 @@ Public properties: `debug`, `errorNo`, `errorString`, `attempts`, `connected`,
 `connected` is publicly readable but has private write visibility. External
 assignment throws `Error`; use `connect()` and `disconnect()` to change state.
 
+`connect()` and `command()` are marked `#[NoDiscard]`. Ignoring their results
+emits `E_USER_WARNING`; consume the result or explicitly discard it with `(void)`.
+
 Public methods: `connect()`, `debug()`, `write()`, `encodeLength()`, `read()`,
 `parseResponse()`, `disconnect()`, `parseResponseForSmarty()`,
 `changeArrayKeyName()`, and `command()`.

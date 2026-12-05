@@ -35,7 +35,7 @@ class ApiTest extends TestCase
             $transport = new ScriptedTransport([['!done']]);
             $api = new TestApi($transport);
             try {
-                $api->connect('router.example', 'admin', 'secret', $invalid);
+                $result = $api->connect('router.example', 'admin', 'secret', $invalid);
                 $this->fail('Only LoginMode enum cases may be passed to connect().');
             } catch (\TypeError $exception) {
                 $this->assertSame([], $transport->sentences);
@@ -252,7 +252,7 @@ class ApiTest extends TestCase
     {
         $transport = new ScriptedTransport([['!done']]);
         $api = new TestApi($transport);
-        $api->connect('router.example', 'admin', 'secret');
+        $this->assertTrue($api->connect('router.example', 'admin', 'secret'));
 
         $api->disconnect();
 
