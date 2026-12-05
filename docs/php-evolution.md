@@ -32,3 +32,25 @@ run PHPCS and the branch's available compatibility/static-analysis checks.
 Update the CI matrix and installation documentation with the new branch.
 Publish stable Composer tags only after the corresponding code and version
 constraints have been verified.
+
+## Implemented language steps
+
+| PHP | Implementation |
+| --- | --- |
+| 5.4 | Verified baseline and changelog policy |
+| 5.6 | Variadic argument helpers |
+| 7.0 | Strict types and typed helper results |
+| 7.1 | Nullable and void results; explicit constant visibility |
+| 7.2 | Internal object connection parameter |
+| 7.4 | Typed state properties and arrow reader |
+| 8.0 | Union types and named attributes in variadic helpers |
+| 8.1 | Native LoginMode enum; readonly options; first-class callable reader |
+| 8.2 | Readonly options class; rejection of undeclared options |
+| 8.3 | Typed protocol constants and override checking |
+| 8.4 | Publicly readable connection state with private write access |
+| 8.5 | NoDiscard warnings and array_first |
+| 8.6 | Explicit endian formats for full-width protocol lengths |
+
+The PHP 8.1, 8.4 and 8.5 steps intentionally change the public API. Do not
+backport those changes as compatibility shims to older branches. Newer branches
+retain the earlier breaking changes and their migration notes.

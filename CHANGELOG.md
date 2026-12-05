@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - README identifies this branch's PHP requirement; branch documentation
   distinguishes API breaking changes from protocol behavior changes.
 - Argument helpers use native variadic parameters instead of `func_get_args()`.
