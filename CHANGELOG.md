@@ -8,6 +8,8 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- README identifies this branch's PHP requirement; branch documentation
+  distinguishes API breaking changes from protocol behavior changes.
 - Argument helpers use native variadic parameters instead of `func_get_args()`.
   Argument order and pass/ignore behavior are preserved.
 

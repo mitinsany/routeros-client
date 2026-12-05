@@ -2,7 +2,7 @@
 
 An independently authored PHP client for the MikroTik RouterOS API protocol.
 
-The initial development branch is `php5` and supports PHP `>=5.4 <7.0`.
+This `php5.6` branch supports PHP `>=5.6 <7.0`.
 The library exposes the `MitinSany\RouterOS` namespace.
 
 `Api::connect()` supports `LoginMode::AUTO` by default, plus explicit

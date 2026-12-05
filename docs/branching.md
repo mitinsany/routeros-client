@@ -7,9 +7,10 @@
 | `php7` | `>=7.0 <8.0` | `php70`, `php72` |
 | `php8` | `>=8.0` | `php80` |
 
-Apply protocol fixes in `php5` first, then transfer the reviewed change to
-`php7` and `php8`. Newer branches may use their supported language features
-only when the public contract and RouterOS wire bytes remain equivalent.
+Apply protocol fixes to the oldest affected branch first and transfer them
+forward in PHP version order. Newer branches may change the public API; record
+breaking changes and migration examples in `CHANGELOG.md`. Preserve RouterOS
+wire bytes across language-only changes. See `php-evolution.md` for the policy.
 
 Install the required test profile before testing:
 
