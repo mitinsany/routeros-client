@@ -8,6 +8,27 @@ use PHPUnit\Framework\TestCase;
 
 class ConfigurationSynchronizerTest extends TestCase
 {
+    public function testArgumentHelpersPreserveOrderAndPassIgnoreRules()
+    {
+        $sync = new ConfigurationSynchronizer();
+        $sync->passWithArguments('/queue/simple', 'comment=sync');
+        $sync->ignoreWithArguments('/queue/simple', 'name=ignored');
+        $sync->configureWithArguments('/queue/simple', 'name=last', 'comment=sync');
+        $sync->configureReversedWithArguments('/queue/simple', 'name=first', 'comment=sync');
+        $sync->configureWithArguments('/queue/simple', 'name=ignored', 'comment=sync');
+        $sync->configureWithArguments('/queue/simple', 'name=manual', 'comment=manual');
+        $router = new RecordingRouter();
+
+        $this->assertTrue($sync->update($router));
+        $this->assertSame(
+            [
+                ['/queue/simple', ['name' => 'first', 'comment' => 'sync']],
+                ['/queue/simple', ['name' => 'last', 'comment' => 'sync']]
+            ],
+            $router->sets
+        );
+    }
+
     public function testVariablesAreAvailableThroughMagicPropertiesAndReplacement()
     {
         $synchronizer = new ConfigurationSynchronizer();

@@ -6,11 +6,31 @@ on:
       - php5
       - php7
       - php8
+      - php5.6
+      - php7.1
+      - php7.2
+      - php7.4
+      - php8.1
+      - php8.2
+      - php8.3
+      - php8.4
+      - php8.5
+      - php8.6
   pull_request:
     branches:
       - php5
       - php7
       - php8
+      - php5.6
+      - php7.1
+      - php7.2
+      - php7.4
+      - php8.1
+      - php8.2
+      - php8.3
+      - php8.4
+      - php8.5
+      - php8.6
   workflow_dispatch:
 
 permissions:
@@ -45,6 +65,23 @@ jobs:
             php8)
               test='[{"name":"PHP 8.0","service":"php80","profile":"php80"}]'
               quality='[{"name":"PHP 8.0","service":"php80","phpstan":"true","compatibility":"false"}]'
+              ;;
+            php5.6|php7.1|php7.2|php7.4|php8.1|php8.2|php8.3|php8.4|php8.5|php8.6)
+              version="${branch#php}"
+              service="php${version//./}"
+              compatibility=false
+              phpstan=true
+              case "$version" in
+                5.6) profile=php54; compatibility=true; phpstan=false ;;
+                7.1) profile=php70 ;;
+                7.2|7.4) profile=php72 ;;
+                *) profile=php80 ;;
+              esac
+              test=$(jq -nc --arg name "PHP $version" --arg service "$service" --arg profile "$profile" \
+                '[{name:$name, service:$service, profile:$profile}]')
+              quality=$(jq -nc --arg name "PHP $version" --arg service "$service" \
+                --arg phpstan "$phpstan" --arg compatibility "$compatibility" \
+                '[{name:$name, service:$service, phpstan:$phpstan, compatibility:$compatibility}]')
               ;;
             *)
               echo "Unsupported target branch: $branch" >&2

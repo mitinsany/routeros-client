@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__);
-$required = array('LICENSE', 'README.md', 'composer.json', 'docs/provenance.md');
+$required = array('LICENSE', 'README.md', 'CHANGELOG.md', 'composer.json', 'docs/provenance.md');
 $forbidden = array('NodenySync', 'app/Mikrotik', 'docs/superpowers');
 $failures = array();
 

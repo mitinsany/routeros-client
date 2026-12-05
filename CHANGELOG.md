@@ -1,0 +1,36 @@
+# Changelog
+
+Changes to the library are recorded here. Unreleased entries describe the
+current development branch, not a published Composer version. Package versions
+describe the library API; the minimum PHP version is declared in `composer.json`.
+
+## Unreleased
+
+### Added
+
+- RouterOS AUTO, PLAIN and LEGACY authentication modes.
+- Configuration reconciliation, per-section read options and ordered API queries.
+- Optional continuation after mutation failures, with an `errors` collection.
+- A PHP evolution policy: start at PHP 5.4 and introduce newer language features
+  on successive branches where they improve this library.
+- Regression coverage for the argument helpers, including reverse order and
+  pass/ignore rules, before replacing `func_get_args()` on the PHP 5.6 step.
+
+### Changed
+
+- Docker and CI can verify additional minor-version branches independently.
+- Extracted sentence parsing, value comparison and desired-record indexing into
+  internal helpers. These helpers are not part of the supported public API.
+- Duplicate matching uses queues rather than rescanning consumed records.
+
+### Fixed
+
+- Terminal `!fatal` replies preserve the RouterOS message without waiting for
+  `!done` or overwriting it with an end-of-stream error.
+
+### Compatibility
+
+- The `php5` baseline supports PHP 5.4 and retains string-valued `LoginMode`
+  constants. Newer branches will record their own language and API changes above
+  this shared history.
+- No stable release tags have been assigned to this history.
