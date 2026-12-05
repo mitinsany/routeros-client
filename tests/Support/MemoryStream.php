@@ -11,6 +11,9 @@ class MemoryStream
     public static $buffers = [];
     public static $chunkSizes = [];
 
+    /** @var resource|null PHP-managed stream context. */
+    public $context;
+
     private $key;
     private $position = 0;
 
