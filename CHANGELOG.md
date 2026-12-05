@@ -6,6 +6,11 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ## Property access — Unreleased
 
+### Fixed
+
+- Synchronization preserves diagnostics from private client state through
+  getErrorString(); regression coverage uses the real RouterOS command path.
+
 ### Breaking changes
 
 - Client and synchronizer properties are private: use explicit getters/setters.
