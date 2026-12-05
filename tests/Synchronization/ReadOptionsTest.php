@@ -16,15 +16,25 @@ class ReadOptionsTest extends TestCase
         @$options->extra = true;
     }
 
+    public function testOptionsExposeOnlyInspectionMethods()
+    {
+        $reflection = new \ReflectionClass(ReadOptions::class);
+        $this->assertSame([], $reflection->getProperties(\ReflectionProperty::IS_PUBLIC));
+        $options = new ReadOptions(false, ['?comment=sync']);
+        $queries = $options->getQueryWords();
+        $queries[] = '?name=other';
+        $this->assertSame(['?comment=sync'], $options->getQueryWords());
+    }
+
     public function testOptionsKeepTheValidatedInputAndQueryOrder()
     {
         $queries = ['?comment=sync', '?name=one', '?#|'];
         $options = new ReadOptions(['.id', 'name'], $queries);
         $queries[] = '?disabled=no';
 
-        $this->assertSame(['.id', 'name'], $options->proplist);
-        $this->assertSame(['?comment=sync', '?name=one', '?#|'], $options->queryWords);
-        $this->assertFalse((new ReadOptions())->proplist);
+        $this->assertSame(['.id', 'name'], $options->getProplist());
+        $this->assertSame(['?comment=sync', '?name=one', '?#|'], $options->getQueryWords());
+        $this->assertFalse((new ReadOptions())->getProplist());
     }
 
     public function testValidatedQueriesCannotBeChangedAfterConstruction()
