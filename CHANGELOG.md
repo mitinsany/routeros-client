@@ -4,6 +4,17 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHPDoc review — Unreleased
+
+### Documentation
+
+- Reviewed all source classes, declared methods and stored properties, including
+  parameters, results, callback propagation and transport exceptions.
+- Documented enum contracts, raw/completed responses, mutable legacy settings,
+  and the distinction between synchronous failure results and thrown failures.
+- Added tools/check-phpdoc.php to detect missing docs and parameter drift.
+- No runtime behavior or public signatures changed.
+
 ## Callback synchronization events — Unreleased
 
 ### Breaking changes
