@@ -21,13 +21,14 @@ PHP branch, including PHP 5.4; there is no property compatibility bridge.
 | `$sync->router = 'edge'` | `setVariable('router', 'edge')` |
 | `$sync->router`, `isset($sync->router)` | `getVariable('router')`, `hasVariable('router')` |
 | `unset($sync->router)` | `unsetVariable('router')` |
-| `$sync->logs`, `$sync->errors` | `getLogs()`, `getErrors()` |
+| `$sync->logs`, `$sync->errors`, `getLogs()`, `getErrors()` | `setEventHandler($callback)` |
 | `$sync->showIgnored` | `isShowIgnored()/setShowIgnored()` |
 | `$sync->currentContext` | `getCurrentContext()/setCurrentContext()` |
 
 Connection state and errors have no public setters. Socket access is removed;
-use connection and command methods. Returned variables/logs/errors are array
-snapshots, not references to mutable internal state. Existing `define()` and
+use connection and command methods. Returned variable arrays are
+snapshots, not references to mutable internal state. Events go to a callback;
+the synchronizer does not retain logs or error lists. Existing `define()` and
 `variable()` methods remain available. `setVariable($key, null)` removes the
 variable. Magic variable reads/writes/unsets now throw `LogicException`;
 `isset` on an inaccessible property returns false.
@@ -57,8 +58,9 @@ use MitinSany\RouterOS\Enum\SectionType;
 $sync->section('queues', '/queue/simple', SectionType::ADD_SET, 'name');
 ```
 
-Enum values preserve the existing file grammar and text log format, including
-addset_order and nopass. These additions do not introduce structured log DTOs.
+Enum values preserve the existing file grammar and event names, including
+addset_order and nopass. SynchronizationEventType also includes ERROR for
+validation, read and mutation failures. Event formatting belongs to callers.
 
 ## Api
 
@@ -113,7 +115,7 @@ Setting `$continue` to `false` stops further callback invocation.
 
 No public properties. Variables use `getVariable()`, `setVariable()`,
 `getVariables()`, `hasVariable()` and `unsetVariable()`; results use
-`getLogs()` and `getErrors()`. Settings use `isShowIgnored()/setShowIgnored()`
+`setEventHandler()` with a SynchronizationEvent DTO. Settings use `isShowIgnored()/setShowIgnored()`
 and `getCurrentContext()/setCurrentContext()`.
 
 Public methods: `variable()`, `configureWithArguments()`,
@@ -132,16 +134,16 @@ calls `set($path, $attributes)` on its router argument in configuration order.
 sets the print `.proplist` and ordered query words for that section; without it,
 the synchronizer keeps using `getAll($path)`. `updateSection()` applies
 only entries for that path. Parsing or connection failure returns `false` and
-appends a message to `logs`.
+emits an ERROR event to the optional handler.
 
 Mutation failures stop reconciliation by default. `continueOnError(true)`
 allows later records and sections to be processed after mutation failures;
 `update()` returns `true` in that mode when processing completes, even if
-mutations failed. Callers inspect `errors` for those failures. Read failures
-still stop reconciliation and return `false`. `logs` and `errors` are reset
-at the beginning of each `update()`.
+mutations failed. Callers receive ERROR events for those failures. Read failures
+still stop reconciliation and return `false`. Only the internal failure flag is
+reset at the start of update(); caller-owned collectors are managed by callers.
 
 Classes marked `@internal`, including `Protocol\SentenceWords` and the
 `Synchronization` helpers, are implementation details outside this public
-contract. Callers continue to use `Api`, `RouterOS`, and
-`ConfigurationSynchronizer`.
+contract. Api, RouterOS, ConfigurationSynchronizer and the
+SynchronizationEvent callback DTO are supported public types.

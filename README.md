@@ -21,3 +21,7 @@ The clean-room technical provenance is described in
 
 See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes, and
 [docs/php-evolution.md](docs/php-evolution.md) for the language evolution policy.
+
+Synchronization reports events through an optional callback; callers control
+formatting and storage. See [synchronization events](docs/synchronization-events.md)
+for the DTO contract and migration from getLogs()/getErrors().
