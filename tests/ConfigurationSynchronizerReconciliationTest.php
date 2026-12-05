@@ -7,6 +7,7 @@ namespace MitinSany\RouterOS\Tests;
 use MitinSany\RouterOS\ConfigurationSynchronizer;
 use MitinSany\RouterOS\Enum\SectionType;
 use MitinSany\RouterOS\Tests\Support\SynchronizingRouter;
+use MitinSany\RouterOS\Tests\Support\EventRecorder;
 use PHPUnit\Framework\TestCase;
 
 class ConfigurationSynchronizerReconciliationTest extends TestCase
@@ -14,6 +15,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testSectionWithoutReadOptionsUsesLegacyGetAllCall()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $router = $this->routerWith('/queue/simple', []);
 
         $this->assertTrue($sync->update($router));
@@ -26,6 +28,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testReadOptionsPassProplistAndOrderedQueryWords()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $this->assertTrue(method_exists($sync, 'readOptions'));
         $sync->readOptions(
             'queues',
@@ -52,6 +55,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testUnchangedManagedConfigurationDoesNotMutateRouter()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client-1', 'target' => '192.0.2.10/32']);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*1', 'name' => 'client-1', 'target' => '192.0.2.10/32', 'comment' => 'sync']
@@ -64,6 +68,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testChangedMatchingEntryUsesSetWithId()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('/queue/simple', ['name' => 'client-1', 'target' => '192.0.2.11/32']);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*1', 'name' => 'client-1', 'target' => '192.0.2.10/32', 'comment' => 'sync']
@@ -79,6 +84,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testMissingEntryIsAddedWithDefaults()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client-1', 'target' => '192.0.2.10/32']);
         $router = $this->routerWith('/queue/simple', []);
 
@@ -96,6 +102,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testStaleManagedEntryIsRemovedButManualEntryIsPreserved()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*managed', 'name' => 'old', 'comment' => 'sync'],
             ['.id' => '*manual', 'name' => 'manual', 'comment' => 'manual']
@@ -108,6 +115,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testIgnoreRuleProtectsEntryFromUpdateAndRemoval()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client-1', 'target' => '192.0.2.11/32']);
         $sync->ignore('/queue/simple', ['name' => 'client-1']);
         $router = $this->routerWith('/queue/simple', [
@@ -116,12 +124,13 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
 
         $this->assertTrue($sync->update($router));
         $this->assertSame([], $router->mutatingRecords());
-        $this->assertContains('ignore /queue/simple *1', $sync->getLogs());
+        $this->assertContains('ignore /queue/simple *1', $recorder->getLogs());
     }
 
     public function testDefaultAndUnmatchedDynamicEntriesAreNeverRemoved()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*default', 'name' => 'default', 'comment' => 'sync', 'default' => 'true'],
             ['.id' => '*dynamic', 'name' => 'dynamic', 'comment' => 'sync', 'dynamic' => 'true']
@@ -134,6 +143,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testMatchingDynamicEntryIsRemovedBeforeStaticEntryIsAdded()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client-1', 'target' => '192.0.2.10/32']);
         $router = $this->routerWith('/queue/simple', [
             [
@@ -159,6 +169,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testMultipleDynamicDuplicatesLeaveDesiredRecordAvailableForAdd()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'same']);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*d1', 'name' => 'same', 'comment' => 'sync', 'dynamic' => 'true'],
@@ -179,6 +190,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testFailedSetInTolerantModeStillClaimsItsDuplicateSlot()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->continueOnError();
         $sync->config('queues', ['name' => 'same', 'target' => 'first']);
         $sync->config('queues', ['name' => 'same', 'target' => 'second']);
@@ -196,12 +208,13 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
             ],
             $router->mutatingRecords()
         );
-        $this->assertCount(2, $sync->getErrors());
+        $this->assertCount(2, $recorder->getErrors());
     }
 
     public function testOrderedSectionMovesOnlyAnOutOfOrderExistingEntry()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section('rules', '/ip/firewall/filter', SectionType::ADD_SET_ORDER, 'name', ['comment' => 'sync']);
         $sync->pass('rules', ['comment' => 'sync']);
         $sync->config('rules', ['name' => 'first']);
@@ -218,6 +231,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testRouterOperationFailureStopsSynchronization()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client-1', 'target' => '192.0.2.11/32']);
         $sync->config('queues', ['name' => 'client-2', 'target' => '192.0.2.12/32']);
         $router = $this->routerWith('/queue/simple', [
@@ -230,33 +244,36 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
             [['set', '/queue/simple', ['target' => '192.0.2.11/32', '.id' => '*1']]],
             $router->mutatingRecords()
         );
-        $this->assertContains('set failed /queue/simple *1', $sync->getLogs());
+        $this->assertContains('set failed /queue/simple *1', $recorder->getLogs());
     }
 
     public function testGetAllFailureStopsSynchronization()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $router = $this->routerWith('/queue/simple', []);
         $router->failures['getAll'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('getAll failed /queue/simple', $sync->getLogs());
+        $this->assertContains('getAll failed /queue/simple', $recorder->getLogs());
     }
 
     public function testAddFailureStopsSynchronization()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client-1']);
         $router = $this->routerWith('/queue/simple', []);
         $router->failures['add'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('add failed /queue/simple', $sync->getLogs());
+        $this->assertContains('add failed /queue/simple', $recorder->getLogs());
     }
 
     public function testTolerantModeContinuesAfterOperationFailures()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section(
             'addresses',
             '/ip/firewall/address-list',
@@ -281,7 +298,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
             [
                 'add failed /queue/simple',
             ],
-            $sync->getErrors()
+            $recorder->getErrors()
         );
         $this->assertSame(
             [
@@ -296,6 +313,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testTolerantModeStopsAfterReadFailure()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section(
             'addresses',
             '/ip/firewall/address-list',
@@ -312,7 +330,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['getAll'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertSame(['getAll failed /queue/simple'], $sync->getErrors());
+        $this->assertSame(['getAll failed /queue/simple'], $recorder->getErrors());
         $this->assertSame([], $router->mutatingRecords());
         $this->assertSame(
             [['getAll', '/queue/simple', false, [], false, false, []]],
@@ -323,18 +341,20 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testRemoveFailureStopsSynchronization()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*old', 'name' => 'old', 'comment' => 'sync']
         ]);
         $router->failures['remove'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('remove failed /queue/simple *old', $sync->getLogs());
+        $this->assertContains('remove failed /queue/simple *old', $recorder->getLogs());
     }
 
     public function testMoveFailureStopsSynchronization()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section('rules', '/ip/firewall/filter', SectionType::ADD_SET_ORDER, 'name', ['comment' => 'sync']);
         $sync->pass('rules', ['comment' => 'sync']);
         $sync->config('rules', ['name' => 'first']);
@@ -346,12 +366,13 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['move'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('move failed /ip/firewall/filter *1', $sync->getLogs());
+        $this->assertContains('move failed /ip/firewall/filter *1', $recorder->getLogs());
     }
 
     public function testSetSectionNeverAddsOrRemovesEntries()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section('queues', '/queue/simple', SectionType::SET, 'name', ['comment' => 'sync']);
         $sync->config('queues', ['name' => 'existing', 'target' => '192.0.2.11/32']);
         $sync->config('queues', ['name' => 'missing', 'target' => '192.0.2.12/32']);
@@ -370,6 +391,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testDuplicateKeysAreMatchedInConfigurationOrder()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => 'client', 'target' => '192.0.2.10/32']);
         $sync->config('queues', ['name' => 'client', 'target' => '192.0.2.11/32']);
         $router = $this->routerWith('/queue/simple', [
@@ -384,6 +406,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testBinaryKeyValuesDoNotRequireJsonForMatching()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => "\xB1", 'target' => '192.0.2.10/32']);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*1', 'name' => "\xB1", 'target' => '192.0.2.10/32', 'comment' => 'sync']
@@ -396,6 +419,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testIndexedMatchingPreservesLegacyFalseAndEmptyKeyEquivalence()
     {
         $sync = $this->queueSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->config('queues', ['name' => '', 'target' => '192.0.2.10/32']);
         $router = $this->routerWith('/queue/simple', [
             ['.id' => '*1', 'name' => 'false', 'target' => '192.0.2.10/32', 'comment' => 'sync']
@@ -408,6 +432,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testValueSectionSetsOnlyDifferingFieldsAndHonorsLegacyEquivalence()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section('identity', '/system/identity', SectionType::VALUE);
         $sync->config('identity', ['name' => 'router', 'disabled' => false, 'comment' => '', 'list' => 'a,b']);
         $router = $this->routerWith('/system/identity', [
@@ -425,6 +450,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     private function queueSynchronizer()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->section('queues', '/queue/simple', SectionType::ADD_SET, 'name', ['comment' => 'sync']);
         $sync->pass('queues', ['comment' => 'sync']);
 
