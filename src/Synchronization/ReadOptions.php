@@ -12,8 +12,18 @@ namespace MitinSany\RouterOS\Synchronization;
 final readonly class ReadOptions
 {
     public function __construct(
-        public array|string|false $proplist = false,
-        public array $queryWords = []
+        private array|string|false $proplist = false,
+        private array $queryWords = []
     ) {
+    }
+
+    public function getProplist(): array|string|false
+    {
+        return $this->proplist;
+    }
+
+    public function getQueryWords(): array
+    {
+        return $this->queryWords;
     }
 }
