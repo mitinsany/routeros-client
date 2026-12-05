@@ -29,3 +29,7 @@ See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes, and
 Synchronization reports events through an optional callback; callers control
 formatting and storage. See [synchronization events](docs/synchronization-events.md)
 for the DTO contract and migration from getLogs()/getErrors().
+
+Run `php tools/check-phpdoc.php` to check source PHPDoc completeness and parameter
+names against the loaded branch's declarations. Review types and exceptions
+alongside the implementation; this check does not prove their semantics.

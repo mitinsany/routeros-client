@@ -15,88 +15,169 @@ use MitinSany\RouterOS\Protocol\WordCodec;
  */
 class Api
 {
+    /**
+     * @var bool Diagnostic-output setting.
+     */
     private $debug = false;
+    /**
+     * @var int|null Last socket connection error number.
+     */
     private $errorNo;
+    /**
+     * @var string|null Last connection or command diagnostic.
+     */
     private $errorString;
+    /**
+     * @var mixed Stored legacy setting; no retries are implemented.
+     */
     private $attempts = 5;
+    /**
+     * @var bool Local authentication flag, not a liveness probe.
+     */
     private bool $connected = false;
+    /**
+     * @var mixed Stored legacy setting; no connection delay is applied.
+     */
     private $delay = 3;
+    /**
+     * @var mixed Socket port for future connections.
+     */
     private $port = 8728;
+    /**
+     * @var int Transport timeout in seconds.
+     */
     private $timeout = 3;
 
+    /**
+     * @var object|false|null Sentence transport, failed-factory sentinel, or no connection.
+     */
     protected $transport;
 
-    /** @return bool */
+    /**
+     * Reports whether diagnostic output is enabled.
+     *
+     * @return bool
+     */
     public function isDebug(): bool
     {
         return $this->debug;
     }
 
-    /** @return void */
+    /**
+     * Enables or disables diagnostic output.
+     *
+     * @param mixed $enabled Boolean-cast setting.
+     * @return void
+     */
     public function setDebug($enabled): void
     {
         $this->debug = (bool) $enabled;
     }
 
-    /** @return int|null */
+    /**
+     * Returns the last socket connection error number.
+     *
+     * @return int|null
+     */
     public function getErrorNo(): ?int
     {
         return $this->errorNo;
     }
 
-    /** @return string|null */
+    /**
+     * Returns the most recent connection or command diagnostic.
+     *
+     * @return string|null
+     */
     public function getErrorString(): ?string
     {
         return $this->errorString;
     }
 
-    /** @return mixed */
+    /**
+     * Returns the stored legacy attempts setting.
+     *
+     * This setting currently does not cause connection retries.
+     *
+     * @return mixed
+     */
     public function getAttempts()
     {
         return $this->attempts;
     }
 
-    /** @return void */
+    /**
+     * Stores the legacy attempts setting without enabling retries.
+     *
+     * @param mixed $attempts Stored value; not used by connect().
+     * @return void
+     */
     public function setAttempts($attempts): void
     {
         $this->attempts = $attempts;
     }
 
-    /** @return mixed */
+    /**
+     * Returns the stored legacy delay setting.
+     *
+     * This setting currently does not delay or retry connections.
+     *
+     * @return mixed
+     */
     public function getDelay()
     {
         return $this->delay;
     }
 
-    /** @return void */
+    /**
+     * Stores the legacy delay setting without changing connection timing.
+     *
+     * @param mixed $delay Stored value; not used by connect().
+     * @return void
+     */
     public function setDelay($delay): void
     {
         $this->delay = $delay;
     }
 
-    /** @return mixed */
+    /**
+     * Returns the port used by future socket connections.
+     *
+     * @return mixed
+     */
     public function getPort()
     {
         return $this->port;
     }
 
-    /** @return void */
+    /**
+     * Sets the port used by future socket connections.
+     *
+     * @param mixed $port Socket port; no validation is performed here.
+     * @return void
+     */
     public function setPort($port): void
     {
         $this->port = $port;
     }
 
-    /** @return int */
+    /**
+     * Returns the configured transport timeout in seconds.
+     *
+     * @return int
+     */
     public function getTimeout(): int
     {
         return $this->timeout;
     }
 
     /**
-     * Configures the timeout before connection or updates the active transport.
+     * Configures future connections and updates an active transport timeout.
      *
+     * @param int $timeout Non-negative timeout in seconds.
      * @return bool
-     * @throws \InvalidArgumentException When seconds are not a non-negative integer.
+     * @throws \InvalidArgumentException Invalid seconds or a rejected stream timeout.
+     * @throws \MitinSany\RouterOS\Protocol\TransportException An active stream is closed.
      */
     public function setTimeout($timeout = 5): bool
     {
@@ -114,6 +195,7 @@ class Api
     /**
      * Records a diagnostic from a command helper.
      *
+     * @param string|null $message Diagnostic text.
      * @return void
      */
     protected function setErrorString($message): void
@@ -122,9 +204,18 @@ class Api
     }
 
     /**
-     * Opens a connection and authenticates with a RouterOS login mode.
+     * Opens a socket and authenticates using the selected RouterOS login mode.
      *
-     * @return bool True after a !done reply.
+     * Returns false for login or caught transport failures and records a diagnostic.
+     * A successful result records local authentication, not ongoing socket liveness.
+     * Ignoring the result emits an E_USER_WARNING through #[NoDiscard].
+     *
+     * @param string $ip Hostname, address or supported stream transport address.
+     * @param string $login RouterOS username.
+     * @param string $password RouterOS password.
+     * @param \MitinSany\RouterOS\Enum\LoginMode $loginMode Native login mode; strings are rejected.
+     * @return bool
+     * @throws \TypeError The login mode is not a LoginMode case.
      */
     #[\NoDiscard]
     public function connect($ip, $login, $password, LoginMode $loginMode = LoginMode::AUTO): bool
@@ -155,9 +246,9 @@ class Api
     }
 
     /**
-     * Reports whether this client completed authentication and was not disconnected.
+     * Reports local authentication state without probing remote socket liveness.
      *
-     * @return bool This flag does not probe whether the remote socket is still alive.
+     * @return bool
      */
     public function isConnected(): bool
     {
@@ -165,7 +256,10 @@ class Api
     }
 
     /**
-     * Emits a diagnostic message when debugging is enabled.
+     * Writes a diagnostic line only when debugging is enabled.
+     *
+     * @param string $text Diagnostic line.
+     * @return void
      */
     public function debug($text)
     {
@@ -175,7 +269,16 @@ class Api
     }
 
     /**
-     * Writes one RouterOS sentence.
+     * Writes one complete RouterOS sentence, including its terminator.
+     *
+     * A boolean second argument does not suppress the sentence terminator.
+     *
+     * @param string|string[] $command Command word or complete ordered word list.
+     * @param bool|string[] $param2 Additional words, or a retained compatibility flag.
+     * @return void
+     * @throws \Throwable No transport has been established.
+     * @throws \InvalidArgumentException A word or length cannot be encoded.
+     * @throws \MitinSany\RouterOS\Protocol\TransportException Writing to the stream fails.
      */
     public function write($command, $param2 = true)
     {
@@ -191,9 +294,11 @@ class Api
     }
 
     /**
-     * Encodes a RouterOS word length.
+     * Encodes an unsigned RouterOS word-length prefix.
      *
-     * @return string Binary length prefix.
+     * @param int $length Length from zero through 0xffffffff within the platform integer range.
+     * @return string
+     * @throws \InvalidArgumentException Length is not a supported non-negative integer.
      */
     public function encodeLength($length)
     {
@@ -201,9 +306,17 @@ class Api
     }
 
     /**
-     * Reads response sentences through !done or terminal !fatal.
+     * Reads complete sentences through !done or terminal !fatal.
      *
-     * @return array|false Parsed records or raw sentences when disabled.
+     * A trap is drained through !done. Parsed protocol errors return false;
+     * raw mode returns the error sentences without parsing them.
+     *
+     * @param bool $parse Return parsed records when true, otherwise raw sentences.
+     * @return array[]|false
+     * @throws \Throwable No transport has been established.
+     * @throws \InvalidArgumentException A reserved or invalid length prefix is encountered.
+     * @throws \UnexpectedValueException A word is incomplete.
+     * @throws \MitinSany\RouterOS\Protocol\TransportException Reading the stream fails or times out.
      */
     public function read($parse = true)
     {
@@ -226,9 +339,12 @@ class Api
     }
 
     /**
-     * Converts !re sentences to attribute records and handles RouterOS errors.
+     * Extracts !re records and records the first trap or fatal diagnostic.
      *
-     * @return array|false
+     * Completion attributes from !done are not included in the returned records.
+     *
+     * @param array $response Raw sentences, or the words of one sentence.
+     * @return array[]|false
      */
     public function parseResponse($response)
     {
@@ -262,7 +378,9 @@ class Api
     }
 
     /**
-     * Closes the active RouterOS transport.
+     * Closes and clears the current transport and authentication flag.
+     *
+     * @return void
      */
     public function disconnect()
     {
@@ -275,9 +393,10 @@ class Api
     }
 
     /**
-     * Compatibility-named response parser for template consumers.
+     * Delegates to parseResponse() without template-specific transformation.
      *
-     * @return array|false
+     * @param array $response Raw sentences or one sentence.
+     * @return array[]|false
      */
     public function parseResponseForSmarty($response)
     {
@@ -285,8 +404,9 @@ class Api
     }
 
     /**
-     * Returns the supplied array without changing its key structure.
+     * Returns the input array unchanged; no keys are renamed.
      *
+     * @param array $array Input passed by reference for the retained public signature.
      * @return array
      */
     public function changeArrayKeyName(&$array)
@@ -295,9 +415,14 @@ class Api
     }
 
     /**
-     * Sends a command with key/value attributes.
+     * Sends attributes and returns parsed records or false on a caught failure.
      *
-     * @return array|false
+     * Protocol failures and caught exceptions set errorString; they are not rethrown.
+     * Ignoring the result emits an E_USER_WARNING through #[NoDiscard].
+     *
+     * @param string $com Complete RouterOS command path.
+     * @param array $arr Attribute names and values.
+     * @return array[]|false
      */
     #[\NoDiscard]
     public function command($com, $arr = [])
@@ -315,6 +440,13 @@ class Api
         }
     }
 
+    /**
+     * Opens the configured socket and creates its sentence transport.
+     *
+     * @param string $ip Hostname or stream transport address.
+     * @return \MitinSany\RouterOS\Protocol\StreamTransport|false
+     * @throws \InvalidArgumentException The created stream cannot be wrapped.
+     */
     protected function createTransport($ip)
     {
         $socket = @fsockopen($ip, $this->port, $this->errorNo, $this->errorString, $this->timeout);
@@ -325,6 +457,15 @@ class Api
         return new StreamTransport($socket);
     }
 
+    /**
+     * Selects the requested RouterOS authentication exchange.
+     *
+     * @param string $login RouterOS username.
+     * @param string $password RouterOS password.
+     * @param \MitinSany\RouterOS\Enum\LoginMode $loginMode Native login mode.
+     * @return bool
+     * @throws \Throwable Login transport or word processing fails.
+     */
     private function authenticate($login, $password, LoginMode $loginMode): bool
     {
         return match ($loginMode) {
@@ -334,6 +475,14 @@ class Api
         };
     }
 
+    /**
+     * Performs one name/password login without legacy fallback.
+     *
+     * @param string $login RouterOS username.
+     * @param string $password RouterOS password.
+     * @return bool
+     * @throws \Throwable Login transport or word processing fails.
+     */
     private function authenticatePlain($login, $password)
     {
         $response = $this->sendLogin(['=name=' . $login, '=password=' . $password]);
@@ -349,6 +498,14 @@ class Api
         return true;
     }
 
+    /**
+     * Obtains and answers a legacy MD5 login challenge.
+     *
+     * @param string $login RouterOS username.
+     * @param string $password RouterOS password.
+     * @return bool
+     * @throws \Throwable Login transport or word processing fails.
+     */
     private function authenticateLegacy($login, $password)
     {
         $response = $this->sendLogin([]);
@@ -366,6 +523,14 @@ class Api
         return $this->sendLegacyResponse($login, $password, $challenge);
     }
 
+    /**
+     * Attempts modern login and answers a valid legacy challenge on the same socket.
+     *
+     * @param string $login RouterOS username.
+     * @param string $password RouterOS password.
+     * @return bool
+     * @throws \Throwable Login transport or word processing fails.
+     */
     private function authenticateAuto($login, $password)
     {
         $response = $this->sendLogin(['=name=' . $login, '=password=' . $password]);
@@ -386,6 +551,15 @@ class Api
         return $this->sendLegacyResponse($login, $password, $challenge);
     }
 
+    /**
+     * Sends the digest for an already validated legacy challenge.
+     *
+     * @param string $login RouterOS username.
+     * @param string $password RouterOS password.
+     * @param string $challenge Validated 32-character hexadecimal challenge.
+     * @return bool
+     * @throws \Throwable Login transport or word processing fails.
+     */
     private function sendLegacyResponse($login, $password, $challenge)
     {
         $response = '00' . md5(chr(0) . $password . pack('H*', $challenge));
@@ -396,6 +570,13 @@ class Api
         ]));
     }
 
+    /**
+     * Writes a login sentence and reads its unparsed response.
+     *
+     * @param string[] $words Login attribute words without the command word.
+     * @return array[]
+     * @throws \Throwable Login transport or word processing fails.
+     */
     private function sendLogin(array $words)
     {
         array_unshift($words, '/login');
@@ -404,6 +585,12 @@ class Api
         return $this->read(false);
     }
 
+    /**
+     * Checks completion and records login traps or malformed-response errors.
+     *
+     * @param mixed $response Raw login response to validate.
+     * @return bool
+     */
     private function isSuccessfulLoginResponse($response)
     {
         if (!is_array($response)) {
@@ -425,6 +612,12 @@ class Api
         return false;
     }
 
+    /**
+     * Extracts ret from a completed login response, if present.
+     *
+     * @param array[] $response Raw login sentences.
+     * @return string|null
+     */
     private function loginChallenge(array $response): ?string
     {
         foreach ($response as $sentence) {
@@ -440,11 +633,25 @@ class Api
         return null;
     }
 
+    /**
+     * Checks the exact hexadecimal shape of a legacy login challenge.
+     *
+     * @param mixed $challenge Candidate challenge.
+     * @return bool
+     */
     private function isValidLegacyChallenge($challenge)
     {
         return is_string($challenge) && preg_match('/^[a-f0-9]{32}$/iD', $challenge) === 1;
     }
 
+    /**
+     * Returns the stored transport or rejects an absent connection.
+     *
+     * A failed factory can leave the false sentinel; this method only rejects null.
+     *
+     * @return object|false
+     * @throws \Throwable The transport is null.
+     */
     private function getTransport()
     {
         if ($this->transport === null) {
@@ -454,6 +661,13 @@ class Api
         return $this->transport;
     }
 
+    /**
+     * Checks whether any response sentence starts with the requested type.
+     *
+     * @param array[] $responses Raw response sentences.
+     * @param string $type RouterOS response word, including the exclamation mark.
+     * @return bool
+     */
     private function hasResponseType(array $responses, $type)
     {
         foreach ($responses as $sentence) {
@@ -465,11 +679,24 @@ class Api
         return false;
     }
 
+    /**
+     * Checks the leading RouterOS response word.
+     *
+     * @param string[] $sentence Raw sentence words.
+     * @param string $type Expected response word.
+     * @return bool
+     */
     private function sentenceHasType(array $sentence, $type)
     {
         return SentenceWords::type($sentence) === $type;
     }
 
+    /**
+     * Copies the first trap or fatal message into the client diagnostic.
+     *
+     * @param array[] $responses Raw response sentences.
+     * @return void
+     */
     private function setErrorFromResponse(array $responses)
     {
         foreach ($responses as $sentence) {
