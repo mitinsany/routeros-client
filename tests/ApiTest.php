@@ -12,6 +12,14 @@ use PHPUnit\Framework\TestCase;
 
 class ApiTest extends TestCase
 {
+    public function testConnectedStateCannotBeForgedFromOutside()
+    {
+        $api = new Api();
+        $this->assertFalse($api->connected);
+        $this->expectException(\Error::class);
+        $api->connected = true;
+    }
+
     public function testLoginModeIsNativeBackedEnum()
     {
         $this->assertTrue(enum_exists(LoginMode::class));

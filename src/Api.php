@@ -19,7 +19,7 @@ class Api
     public $errorNo;
     public $errorString;
     public $attempts = 5;
-    public $connected = false;
+    public private(set) bool $connected = false;
     public $delay = 3;
     public $port = 8728;
     public $timeout = 3;

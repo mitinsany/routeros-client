@@ -8,6 +8,9 @@ public names retained while the implementation is built.
 Public properties: `debug`, `errorNo`, `errorString`, `attempts`, `connected`,
 `delay`, `port`, `timeout`, and `sock`.
 
+`connected` is publicly readable but has private write visibility. External
+assignment throws `Error`; use `connect()` and `disconnect()` to change state.
+
 Public methods: `connect()`, `debug()`, `write()`, `encodeLength()`, `read()`,
 `parseResponse()`, `disconnect()`, `parseResponseForSmarty()`,
 `changeArrayKeyName()`, and `command()`.
