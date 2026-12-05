@@ -28,8 +28,9 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 ### Breaking changes
 
 - Minimum PHP: 8.6. Earlier runtimes do not understand these endian format modifiers.
-- The enum-only login modes, protected connection status and required handling
-  of operation results from the PHP 8.1, 8.4 and 8.5 steps still apply.
+- Connection state is private from the PHP 5.4 baseline. The enum-only login
+  modes from PHP 8.1 and required handling of operation results from PHP 8.5
+  still apply.
 
 
 ## PHP 8.5 — Unreleased
