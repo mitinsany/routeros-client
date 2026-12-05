@@ -56,35 +56,23 @@ class ConfigurationSynchronizer
         return isset($this->vars[$key]) ? $this->vars[$key] : null;
     }
 
-    public function configureWithArguments($cmd)
+    public function configureWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->config($cmd, $arguments);
     }
 
-    public function configureReversedWithArguments($cmd)
+    public function configureReversedWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->config($cmd, $arguments, true);
     }
 
-    public function ignoreWithArguments($cmd)
+    public function ignoreWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->ignore($cmd, $arguments);
     }
 
-    public function passWithArguments($cmd)
+    public function passWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->pass($cmd, $arguments);
     }
 

@@ -4,6 +4,33 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 7.0 — Unreleased
+
+### Changed
+
+- Carries forward the PHP 5.6 variadic argument helpers.
+- Retains `strict_types` and native `array`, `bool` and `string` return types
+  in internal sentence/comparison helpers.
+
+### Breaking changes
+
+- Requires PHP >=7.0 <8.0. PHP 5.x users remain on the earlier branches.
+
+## PHP 5.6 — Unreleased
+
+### Changed
+
+- README identifies this branch's PHP requirement; branch documentation
+  distinguishes API breaking changes from protocol behavior changes.
+- Argument helpers use native variadic parameters instead of `func_get_args()`.
+  Argument order and pass/ignore behavior are preserved.
+
+### Breaking changes
+
+- This branch requires PHP 5.6 or newer (below PHP 7). PHP 5.4/5.5 users must
+  continue using the `php5` baseline.
+
+
 ## Unreleased
 
 ### Added
