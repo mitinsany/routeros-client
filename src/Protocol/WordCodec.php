@@ -16,7 +16,7 @@ class WordCodec
     private const int TWO_BYTE_LIMIT = 0x4000;
     private const int THREE_BYTE_LIMIT = 0x200000;
     private const int FOUR_BYTE_LIMIT = 0x10000000;
-    private const int MAX_WORD_LENGTH = 0xffffffff;
+    private const int|float MAX_WORD_LENGTH = 0xffffffff;
 
     /**
      * Encodes an unsigned RouterOS word length.

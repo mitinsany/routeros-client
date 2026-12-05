@@ -87,6 +87,9 @@ login modes introduced on the PHP 8.1 branch remain mandatory.
 
 ### Changed
 
+- The full unsigned upper bound uses an `int|float` type, preserving the
+  numeric literal's representation on platforms with narrower integers.
+  Encoding still accepts only integer lengths, as before.
 - Word-length boundaries are named, private typed integer constants, replacing
   repeated numeric limits without changing any RouterOS bytes.
 - The test transport override uses `#[Override]` so PHP checks the inherited
