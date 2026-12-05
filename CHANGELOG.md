@@ -4,6 +4,19 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 5.6 — Unreleased
+
+### Changed
+
+- Argument helpers use native variadic parameters instead of `func_get_args()`.
+  Argument order and pass/ignore behavior are preserved.
+
+### Breaking changes
+
+- This branch requires PHP 5.6 or newer (below PHP 7). PHP 5.4/5.5 users must
+  continue using the `php5` baseline.
+
+
 ## Unreleased
 
 ### Added
