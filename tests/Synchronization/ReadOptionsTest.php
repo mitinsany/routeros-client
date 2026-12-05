@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MitinSany\RouterOS\Tests\Synchronization;
+
+use MitinSany\RouterOS\Synchronization\ReadOptions;
+use PHPUnit\Framework\TestCase;
+
+class ReadOptionsTest extends TestCase
+{
+    public function testOptionsKeepTheValidatedInputAndQueryOrder()
+    {
+        $queries = ['?comment=sync', '?name=one', '?#|'];
+        $options = new ReadOptions(['.id', 'name'], $queries);
+        $queries[] = '?disabled=no';
+
+        $this->assertSame(['.id', 'name'], $options->proplist);
+        $this->assertSame(['?comment=sync', '?name=one', '?#|'], $options->queryWords);
+        $this->assertFalse((new ReadOptions())->proplist);
+    }
+
+    public function testValidatedQueriesCannotBeChangedAfterConstruction()
+    {
+        $options = new ReadOptions(false, ['?comment=sync']);
+        $this->expectException(\Error::class);
+        $options->queryWords[] = '?name=other';
+    }
+}

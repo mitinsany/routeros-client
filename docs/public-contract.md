@@ -12,7 +12,9 @@ Public methods: `connect()`, `debug()`, `write()`, `encodeLength()`, `read()`,
 `parseResponse()`, `disconnect()`, `parseResponseForSmarty()`,
 `changeArrayKeyName()`, and `command()`.
 
-`connect($host, $user, $password, $loginMode)` accepts the optional values
+`connect($ip, $login, $password, LoginMode $loginMode = LoginMode::AUTO): bool`
+accepts only native enum cases as the fourth argument. Raw strings and other
+types throw `TypeError` before any transport operation. The accepted cases are
 `LoginMode::AUTO`, `LoginMode::PLAIN`, and `LoginMode::LEGACY`; omitted mode
 means `AUTO`. `PLAIN` sends one modern name/password request. `LEGACY` obtains
 a RouterOS MD5 challenge and sends the corresponding response. `AUTO` first

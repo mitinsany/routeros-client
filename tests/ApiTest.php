@@ -12,9 +12,28 @@ use PHPUnit\Framework\TestCase;
 
 class ApiTest extends TestCase
 {
-    public function testLoginModeClassExists()
+    public function testLoginModeIsNativeBackedEnum()
     {
-        $this->assertTrue(class_exists('MitinSany\\RouterOS\\Enum\\LoginMode'));
+        $this->assertTrue(enum_exists(LoginMode::class));
+        $this->assertSame(
+            ['auto', 'plain', 'legacy'],
+            array_map(fn (LoginMode $mode) => $mode->value, LoginMode::cases())
+        );
+    }
+
+    public function testConnectRejectsStringsAndOtherNonEnumInputsBeforeTransportUse()
+    {
+        foreach (['auto', 'plain', 'legacy', 'unknown', null, false, 42, [], new \stdClass()] as $invalid) {
+            $transport = new ScriptedTransport([['!done']]);
+            $api = new TestApi($transport);
+            try {
+                $api->connect('router.example', 'admin', 'secret', $invalid);
+                $this->fail('Only LoginMode enum cases may be passed to connect().');
+            } catch (\TypeError $exception) {
+                $this->assertSame([], $transport->sentences);
+                $this->assertNull($transport->timeout);
+            }
+        }
     }
 
     public function testDefaultConnectUsesAutoModeAndSendsOneModernRequest()

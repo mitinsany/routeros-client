@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MitinSany\RouterOS;
 
 use MitinSany\RouterOS\Synchronization\DesiredRecordIndex;
+use MitinSany\RouterOS\Synchronization\ReadOptions;
 use MitinSany\RouterOS\Synchronization\ValueComparison;
 
 /**
@@ -246,10 +247,7 @@ class ConfigurationSynchronizer
             }
         }
 
-        $this->sections[$alias]['readOptions'] = [
-            'proplist' => $proplist,
-            'queryWords' => array_values($queryWords)
-        ];
+        $this->sections[$alias]['readOptions'] = new ReadOptions($proplist, array_values($queryWords));
 
         return true;
     }
@@ -300,11 +298,11 @@ class ConfigurationSynchronizer
         if (isset($section['readOptions'])) {
             $current = $conn->getAll(
                 $section['path'],
-                $section['readOptions']['proplist'],
+                $section['readOptions']->proplist,
                 [],
                 false,
                 false,
-                $section['readOptions']['queryWords']
+                $section['readOptions']->queryWords
             );
         } else {
             $current = $conn->getAll($section['path']);

@@ -82,7 +82,7 @@ class StreamTransport
 
     private function readWord()
     {
-        return WordCodec::decodeWord(fn ($length) => $this->readBytes($length));
+        return WordCodec::decodeWord($this->readBytes(...));
     }
 
     private function readBytes($length)

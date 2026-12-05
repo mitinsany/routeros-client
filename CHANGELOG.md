@@ -4,6 +4,41 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 8.1 — Unreleased
+
+### Changed
+
+- `LoginMode` is a native string-backed enum; authentication dispatch uses
+  an exhaustive `match` over its cases.
+- Read options use an internal value object with promoted `readonly` properties.
+- The transport reader uses first-class callable syntax.
+
+### Breaking changes
+
+- Minimum PHP: 8.1.
+- `LoginMode::AUTO`, `PLAIN` and `LEGACY` are enum objects, no longer strings.
+- `Api::connect()` requires a `LoginMode` as its fourth argument and declares
+  a `bool` return type. Strings, `null` and other types throw `TypeError`
+  before transport use; no string conversion or compatibility path is provided.
+- Subclasses overriding `connect()` must use a compatible signature.
+
+### Migration
+
+```php
+use MitinSany\RouterOS\Enum\LoginMode;
+
+// Before: accepted on the older branches.
+$api->connect($host, $user, $password, 'plain');
+
+// Now: a native enum case is required.
+$api->connect($host, $user, $password, LoginMode::PLAIN);
+```
+
+The three-argument call still defaults to `LoginMode::AUTO`. Use `$mode->value`
+when a string is needed for storage or logging, not as the argument to `connect()`.
+RouterOS authentication requests and challenge-response bytes are unchanged.
+
+
 ## PHP 8.0 — Unreleased
 
 ### Added

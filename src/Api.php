@@ -32,7 +32,7 @@ class Api
      *
      * @return bool True after a !done reply.
      */
-    public function connect($ip, $login, $password, $loginMode = LoginMode::AUTO)
+    public function connect($ip, $login, $password, LoginMode $loginMode = LoginMode::AUTO): bool
     {
         $this->connected = false;
         $this->errorNo = null;
@@ -220,21 +220,13 @@ class Api
         return new StreamTransport($this->sock);
     }
 
-    private function authenticate($login, $password, $loginMode)
+    private function authenticate($login, $password, LoginMode $loginMode): bool
     {
-        if ($loginMode === LoginMode::PLAIN) {
-            return $this->authenticatePlain($login, $password);
-        }
-        if ($loginMode === LoginMode::LEGACY) {
-            return $this->authenticateLegacy($login, $password);
-        }
-        if ($loginMode === LoginMode::AUTO) {
-            return $this->authenticateAuto($login, $password);
-        }
-
-        $this->errorString = 'Unknown RouterOS login mode.';
-
-        return false;
+        return match ($loginMode) {
+            LoginMode::PLAIN => $this->authenticatePlain($login, $password),
+            LoginMode::LEGACY => $this->authenticateLegacy($login, $password),
+            LoginMode::AUTO => $this->authenticateAuto($login, $password),
+        };
     }
 
     private function authenticatePlain($login, $password)
