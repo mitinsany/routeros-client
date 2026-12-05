@@ -12,11 +12,11 @@ use MitinSany\RouterOS\Synchronization\ValueComparison;
  */
 class ConfigurationSynchronizer
 {
-    public $vars = [];
-    public $logs = [];
-    public $errors = [];
-    public $showIgnored = false;
-    public $currentContext = '--internal--';
+    private $vars = [];
+    private $logs = [];
+    private $errors = [];
+    private $showIgnored = false;
+    private $currentContext = '--internal--';
 
     private $configurations = [];
     private $ignoreRules = [];
@@ -25,35 +25,113 @@ class ConfigurationSynchronizer
     private $commands = [];
     private $continueOnError = false;
 
+    /**
+     * Rejects property access; variables are available through explicit methods.
+     *
+     * @return void
+     * @throws \LogicException Always.
+     */
     public function __get($name)
     {
-        return isset($this->vars[$name]) ? $this->vars[$name] : null;
+        throw new \LogicException('Use getters and setters instead of property access.');
     }
 
+    /** @return void
+     * @throws \LogicException Always.
+     */
     public function __set($name, $value)
     {
+        throw new \LogicException('Use getters and setters instead of property access.');
+    }
+
+    /** @return bool */
+    public function __isset($name)
+    {
+        return false;
+    }
+
+    /** @return void
+     * @throws \LogicException Always.
+     */
+    public function __unset($name)
+    {
+        throw new \LogicException('Use unsetVariable() instead of property access.');
+    }
+
+    /** @return mixed */
+    public function getVariable($key)
+    {
+        return isset($this->vars[$key]) ? $this->vars[$key] : null;
+    }
+
+    /** @return void */
+    public function setVariable($key, $value): void
+    {
         if ($value === null) {
-            unset($this->vars[$name]);
+            unset($this->vars[$key]);
 
             return;
         }
-
-        $this->vars[$name] = $value;
+        $this->vars[$key] = $value;
     }
 
-    public function __isset($name)
+    /** @return bool */
+    public function hasVariable($key): bool
     {
-        return isset($this->vars[$name]);
+        return isset($this->vars[$key]);
     }
 
-    public function __unset($name)
+    /** @return void */
+    public function unsetVariable($key): void
     {
-        unset($this->vars[$name]);
+        unset($this->vars[$key]);
+    }
+
+    /** @return array */
+    public function getVariables(): array
+    {
+        return $this->vars;
+    }
+
+    /** @return array */
+    public function getLogs(): array
+    {
+        return $this->logs;
+    }
+
+    /** @return array */
+    public function getErrors(): array
+    {
+        return $this->errors;
+    }
+
+    /** @return bool */
+    public function isShowIgnored(): bool
+    {
+        return $this->showIgnored;
+    }
+
+    /** @return void */
+    public function setShowIgnored($enabled): void
+    {
+        $this->showIgnored = (bool) $enabled;
+    }
+
+    /** @return mixed */
+    public function getCurrentContext()
+    {
+        return $this->currentContext;
+    }
+
+    /** @return void */
+    public function setCurrentContext($context): void
+    {
+        $this->currentContext = $context;
     }
 
     public function variable($key)
     {
-        return isset($this->vars[$key]) ? $this->vars[$key] : null;
+        return $this->getVariable($key);
     }
 
     public function configureWithArguments($cmd, ...$arguments)
@@ -147,7 +225,7 @@ class ConfigurationSynchronizer
     /**
      * Keeps reconciling independent records and sections after RouterOS operation failures.
      *
-     * Callers can inspect the public $errors list after update().
+     * Callers can inspect getErrors() after update().
      */
     public function continueOnError($enabled = true)
     {

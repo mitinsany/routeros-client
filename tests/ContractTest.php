@@ -12,11 +12,10 @@ class ContractTest extends TestCase
     {
         $this->assertClassContract(
             'MitinSany\\RouterOS\\Api',
+            [],
             [
-                'debug', 'errorNo', 'errorString', 'attempts', 'delay',
-                'port', 'timeout', 'sock'
-            ],
-            [
+                'isDebug', 'setDebug', 'getErrorNo', 'getErrorString', 'getAttempts', 'setAttempts',
+                'getDelay', 'setDelay', 'getPort', 'setPort', 'getTimeout', 'setTimeout',
                 'connect', 'isConnected', 'debug', 'write', 'encodeLength', 'read', 'parseResponse',
                 'disconnect', 'parseResponseForSmarty', 'changeArrayKeyName', 'command'
             ]
@@ -24,9 +23,10 @@ class ContractTest extends TestCase
 
         $this->assertClassContract(
             'MitinSany\\RouterOS\\RouterOS',
-            ['sock', 'hostname', 'readOnly'],
+            [],
             [
-                'setTimeout', 'getAll', 'set', 'reboot', 'fetchUrl', 'cancel', 'move',
+                'getHostname', 'setHostname', 'isReadOnly', 'setReadOnly', 'setTimeout',
+                'getAll', 'set', 'reboot', 'fetchUrl', 'cancel', 'move',
                 'add', 'remove', 'unsetValue', 'scan', 'frequencyMonitor', 'listen',
                 'bandwidthTest', 'dispatch'
             ]
@@ -34,9 +34,11 @@ class ContractTest extends TestCase
 
         $this->assertClassContract(
             'MitinSany\\RouterOS\\ConfigurationSynchronizer',
-            ['vars', 'logs', 'showIgnored', 'currentContext'],
+            [],
             [
-                '__get', '__set', '__isset', '__unset', 'variable',
+                'getVariable', 'setVariable', 'getVariables', 'hasVariable', 'unsetVariable',
+                'getLogs', 'getErrors', 'isShowIgnored', 'setShowIgnored',
+                'getCurrentContext', 'setCurrentContext', 'variable',
                 'configureWithArguments', 'configureReversedWithArguments',
                 'ignoreWithArguments', 'passWithArguments', 'parseFile', 'replace',
                 'error', 'define', 'config', 'cmd', 'ignore', 'pass', 'section', 'call',

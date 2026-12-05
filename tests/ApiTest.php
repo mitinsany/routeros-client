@@ -100,7 +100,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertFalse($api->connect('router.example', 'admin', 'wrong'));
-        $this->assertSame('denied', $api->errorString);
+        $this->assertSame('denied', $api->getErrorString());
         $this->assertCount(1, $transport->sentences);
     }
 
@@ -110,7 +110,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertFalse($api->connect('router.example', 'admin', 'secret'));
-        $this->assertSame('closed', $api->errorString);
+        $this->assertSame('closed', $api->getErrorString());
         $this->assertCount(1, $transport->sentences);
         $this->assertTrue($transport->closed);
         $this->assertFalse($api->isConnected());
@@ -121,7 +121,7 @@ class ApiTest extends TestCase
         $api = new TestApi(new ScriptedTransport([['!fatal', '=message=session terminated']]));
 
         $this->assertFalse($api->command('/interface/print'));
-        $this->assertSame('session terminated', $api->errorString);
+        $this->assertSame('session terminated', $api->getErrorString());
     }
 
     public function testRawReadReturnsFatalSentenceWithoutReadingAnotherReply()
@@ -137,7 +137,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertFalse($api->connect('router.example', 'admin', 'secret'));
-        $this->assertSame('No scripted RouterOS response remains.', $api->errorString);
+        $this->assertSame('No scripted RouterOS response remains.', $api->getErrorString());
         $this->assertCount(1, $transport->sentences);
     }
 
@@ -148,7 +148,7 @@ class ApiTest extends TestCase
             $api = new TestApi($transport);
 
             $this->assertFalse($api->connect('router.example', 'admin', 'secret'));
-            $this->assertNotEmpty($api->errorString);
+            $this->assertNotEmpty($api->getErrorString());
             $this->assertCount(1, $transport->sentences);
         }
     }
@@ -159,7 +159,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertFalse($api->connect('router.example', 'admin', 'secret', LoginMode::LEGACY));
-        $this->assertNotEmpty($api->errorString);
+        $this->assertNotEmpty($api->getErrorString());
         $this->assertSame([['/login']], $transport->sentences);
     }
 
@@ -170,7 +170,7 @@ class ApiTest extends TestCase
 
         $this->assertFalse($api->connect('router.example', 'admin', 'wrong'));
         $this->assertFalse($api->isConnected());
-        $this->assertSame('denied', $api->errorString);
+        $this->assertSame('denied', $api->getErrorString());
     }
 
     public function testCommandWritesAttributesAndParsesRecords()
@@ -199,7 +199,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertFalse($api->command('/system/reboot'));
-        $this->assertSame('not allowed', $api->errorString);
+        $this->assertSame('not allowed', $api->getErrorString());
     }
 
     public function testCommandDrainsDoneAfterTrapBeforeNextRequest()
