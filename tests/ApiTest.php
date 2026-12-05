@@ -21,7 +21,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertTrue($api->connect('router.example', 'admin', 'secret'));
-        $this->assertTrue($api->connected);
+        $this->assertTrue($api->isConnected());
         $this->assertSame(3, $transport->timeout);
         $this->assertSame(
             [['/login', '=name=admin', '=password=secret']],
@@ -111,7 +111,7 @@ class ApiTest extends TestCase
         $this->assertSame('closed', $api->errorString);
         $this->assertCount(1, $transport->sentences);
         $this->assertTrue($transport->closed);
-        $this->assertFalse($api->connected);
+        $this->assertFalse($api->isConnected());
     }
 
     public function testCommandPreservesFatalErrorWithoutWaitingForDone()
@@ -167,7 +167,7 @@ class ApiTest extends TestCase
         $api = new TestApi($transport);
 
         $this->assertFalse($api->connect('router.example', 'admin', 'wrong'));
-        $this->assertFalse($api->connected);
+        $this->assertFalse($api->isConnected());
         $this->assertSame('denied', $api->errorString);
     }
 
@@ -227,7 +227,7 @@ class ApiTest extends TestCase
 
         $api->disconnect();
 
-        $this->assertFalse($api->connected);
+        $this->assertFalse($api->isConnected());
         $this->assertTrue($transport->closed);
     }
 }

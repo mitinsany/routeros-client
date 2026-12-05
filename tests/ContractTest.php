@@ -11,11 +11,11 @@ class ContractTest extends TestCase
         $this->assertClassContract(
             'MitinSany\\RouterOS\\Api',
             [
-                'debug', 'errorNo', 'errorString', 'attempts', 'connected', 'delay',
+                'debug', 'errorNo', 'errorString', 'attempts', 'delay',
                 'port', 'timeout', 'sock'
             ],
             [
-                'connect', 'debug', 'write', 'encodeLength', 'read', 'parseResponse',
+                'connect', 'isConnected', 'debug', 'write', 'encodeLength', 'read', 'parseResponse',
                 'disconnect', 'parseResponseForSmarty', 'changeArrayKeyName', 'command'
             ]
         );

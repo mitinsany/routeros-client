@@ -18,3 +18,8 @@ contains only RouterOS protocol and configuration-synchronization code.
 
 Run the Docker checks documented in `docs/branching.md` before publishing.
 Use the isolated Composer container for dependency installation.
+
+Connection state belongs to Api. Keep connected private on every PHP branch;
+expose isConnected() for inspection. Do not introduce a writable public flag or
+a magic compatibility property. Protected members are for intentional subclass
+extension points, not a default for all internal state.
