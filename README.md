@@ -18,3 +18,6 @@ and the PHP branch policy.
 
 The clean-room technical provenance is described in
 [docs/provenance.md](docs/provenance.md).
+
+See [CHANGELOG.md](CHANGELOG.md) for changes and migration notes, and
+[docs/php-evolution.md](docs/php-evolution.md) for the language evolution policy.
