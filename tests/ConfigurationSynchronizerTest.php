@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MitinSany\RouterOS\Tests;
 
 use MitinSany\RouterOS\ConfigurationSynchronizer;
+use MitinSany\RouterOS\Enum\SectionType;
 use MitinSany\RouterOS\Tests\Support\RecordingRouter;
 use PHPUnit\Framework\TestCase;
 
@@ -106,7 +107,7 @@ class ConfigurationSynchronizerTest extends TestCase
     public function testUpdateSectionOnlyAppliesRegisteredSectionPath()
     {
         $synchronizer = new ConfigurationSynchronizer();
-        $synchronizer->section('queues', '/queue/simple', 'set', 'name');
+        $synchronizer->section('queues', '/queue/simple', SectionType::SET, 'name');
         $synchronizer->config('/queue/simple', ['name' => 'edge']);
         $synchronizer->config('/ip/address', ['address' => '192.0.2.1/24']);
         $router = new RecordingRouter();

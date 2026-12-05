@@ -6,6 +6,7 @@ namespace MitinSany\RouterOS\Tests;
 
 use MitinSany\RouterOS\Api;
 use MitinSany\RouterOS\ConfigurationSynchronizer;
+use MitinSany\RouterOS\Enum\SectionType;
 use MitinSany\RouterOS\Tests\Support\ScriptedTransport;
 use MitinSany\RouterOS\Tests\Support\TestApi;
 use MitinSany\RouterOS\Tests\Support\TestRouterOS;
@@ -122,7 +123,7 @@ class PropertyAccessTest extends TestCase
         ]);
         $router = new TestRouterOS($transport);
         $sync = new ConfigurationSynchronizer();
-        $sync->section('identity', '/system/identity', 'value');
+        $sync->section('identity', '/system/identity', SectionType::VALUE);
         $sync->config('identity', ['name' => 'new']);
 
         $this->assertFalse($sync->update($router));
