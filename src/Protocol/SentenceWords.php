@@ -9,7 +9,14 @@ namespace MitinSany\RouterOS\Protocol;
  */
 final class SentenceWords
 {
-    /** @return array Ordered command, attribute and query words. */
+    /**
+     * Builds ordered command, attribute and query words without rewriting queries.
+     *
+     * @param string $command RouterOS command path.
+     * @param array $attributes Attribute names and values.
+     * @param string[] $queryWords Ordered raw query words.
+     * @return string[]
+     */
     public static function command($command, $attributes, array $queryWords = [])
     {
         $words = [$command];
@@ -23,7 +30,13 @@ final class SentenceWords
         return $words;
     }
 
-    /** @return array Response attributes, optionally excluding callback tags. */
+    /**
+     * Extracts attribute values, preserving embedded equals and the last duplicate.
+     *
+     * @param array $sentence Raw sentence words; malformed non-attribute entries are skipped.
+     * @param bool $excludeTag Exclude the .tag attribute when true.
+     * @return string[]
+     */
     public static function attributes(array $sentence, $excludeTag = false)
     {
         $attributes = [];
@@ -40,7 +53,12 @@ final class SentenceWords
         return $attributes;
     }
 
-    /** @return string|false First callback tag, accepting both legacy forms. */
+    /**
+     * Returns the first tag in either supported legacy representation.
+     *
+     * @param string[] $sentence Raw sentence words.
+     * @return string|false
+     */
     public static function tag(array $sentence)
     {
         foreach ($sentence as $word) {
@@ -55,7 +73,12 @@ final class SentenceWords
         return false;
     }
 
-    /** @return string|false Sentence type, or false for an empty sentence. */
+    /**
+     * Returns the leading response word, or false for an empty sentence.
+     *
+     * @param string[] $sentence Raw sentence words.
+     * @return string|false
+     */
     public static function type(array $sentence)
     {
         return isset($sentence[0]) ? $sentence[0] : false;

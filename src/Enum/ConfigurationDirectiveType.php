@@ -12,6 +12,9 @@ final class ConfigurationDirectiveType
     const IGNORE = 'ignore';
     const PASS = 'pass';
 
+    /**
+     * Prevents instantiation of this constant collection.
+     */
     private function __construct()
     {
     }

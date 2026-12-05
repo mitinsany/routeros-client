@@ -9,7 +9,13 @@ namespace MitinSany\RouterOS\Synchronization;
  */
 final class ValueComparison
 {
-    /** @return bool Whether the two values compare equal under legacy rules. */
+    /**
+     * Applies legacy normalization and empty/false/no comparisons.
+     *
+     * @param mixed $left First attribute value.
+     * @param mixed $right Second attribute value.
+     * @return bool
+     */
     public static function equivalent($left, $right)
     {
         $left = self::normalise($left);
@@ -22,7 +28,12 @@ final class ValueComparison
             || ($right === '' && ($left === 'false' || $left === 'no'));
     }
 
-    /** @return string Normalized value, preserving binary input. */
+    /**
+     * Normalizes booleans, null and separators without using JSON.
+     *
+     * @param mixed $value Attribute value to cast and normalize.
+     * @return string
+     */
     public static function normalise($value)
     {
         if ($value === false) {
@@ -38,7 +49,16 @@ final class ValueComparison
         return str_replace(';', ',', $value);
     }
 
-    /** @return array Desired fields that are absent or different in the current record. */
+    /**
+     * Returns desired fields that are absent or different in the current record.
+     *
+     * Explicit false and empty-string values remain candidates even when a current
+     * attribute is absent.
+     *
+     * @param array $current Current attribute map.
+     * @param array $desired Explicit desired attribute map.
+     * @return array
+     */
     public static function changes(array $current, array $desired)
     {
         $changes = [];
