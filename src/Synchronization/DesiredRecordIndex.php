@@ -78,7 +78,7 @@ final class DesiredRecordIndex
      *
      * Dynamic records do not claim a slot because a static record still needs to be added.
      */
-    public function markMatched($index)
+    public function markMatched($index): void
     {
         $this->matched[$index] = true;
     }

@@ -743,7 +743,7 @@ class ConfigurationSynchronizer
         return isset($record['dynamic']) && ValueComparison::normalise($record['dynamic']) === 'true';
     }
 
-    private function nextMatchedId(array $matched, $index, $count)
+    private function nextMatchedId(array $matched, $index, $count): ?string
     {
         for ($position = $index + 1; $position < $count; $position++) {
             if (isset($matched[$position]) && is_string($matched[$position]) && $matched[$position] !== '') {
@@ -770,7 +770,7 @@ class ConfigurationSynchronizer
         return $this->continueOnError;
     }
 
-    private function log($operation, $path, $id = null, $before = null)
+    private function log($operation, $path, $id = null, $before = null): void
     {
         $message = $operation . ' ' . $path;
         if ($id !== null) {

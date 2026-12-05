@@ -4,6 +4,19 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 7.1 — Unreleased
+
+### Changed
+
+- Uses nullable string returns for optional challenges and record identifiers.
+- Uses `void` for internal logging and match bookkeeping.
+- Login mode constants declare public visibility; they still contain strings.
+
+### Breaking changes
+
+- The minimum PHP version is now 7.1. Use the PHP 7.0 baseline on older runtimes.
+
+
 ## PHP 7.0 — Unreleased
 
 ### Changed
