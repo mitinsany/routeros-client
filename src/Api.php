@@ -328,7 +328,7 @@ class Api
         return false;
     }
 
-    private function loginChallenge(array $response)
+    private function loginChallenge(array $response): ?string
     {
         foreach ($response as $sentence) {
             if (!$this->sentenceHasType($sentence, '!done')) {

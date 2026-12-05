@@ -10,6 +10,19 @@ use PHPUnit\Framework\TestCase;
 
 class ConfigurationSynchronizerTest extends TestCase
 {
+    public function testNamedAttributesCanBePassedToVariadicHelpers()
+    {
+        $sync = new ConfigurationSynchronizer();
+        $sync->configureWithArguments('/queue/simple', name: 'client', comment: 'sync');
+        $router = new RecordingRouter();
+
+        $this->assertTrue($sync->update($router));
+        $this->assertSame(
+            [['/queue/simple', ['name' => 'client', 'comment' => 'sync']]],
+            $router->sets
+        );
+    }
+
     public function testArgumentHelpersPreserveOrderAndPassIgnoreRules()
     {
         $sync = new ConfigurationSynchronizer();

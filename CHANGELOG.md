@@ -4,6 +4,93 @@ Changes to the library are recorded here. Unreleased entries describe the
 current development branch, not a published Composer version. Package versions
 describe the library API; the minimum PHP version is declared in `composer.json`.
 
+## PHP 8.0 — Unreleased
+
+### Added
+
+- Variadic argument helpers also accept native named attributes, for example
+  `configureWithArguments('/queue/simple', name: 'client', comment: 'sync')`.
+
+### Changed
+
+- Carries forward the PHP 5.6, 7.1, 7.2 and 7.4 language steps.
+- Retains native union types for optional record indexes and protocol tags.
+- PHPStan explicitly analyzes PHP 8.0 syntax.
+
+### Breaking changes
+
+- Requires PHP 8.0 or newer. This line retains string-valued login modes;
+  native enums will be introduced on the PHP 8.1 step.
+
+## PHP 7.4 — Unreleased
+
+### Changed
+
+- Internal configuration and matching state use typed array and boolean properties.
+- The transport word reader uses an arrow function with lexical `$this` binding.
+- PHPStan explicitly targets PHP 7.4 rather than inferring PHP 7.2 from the
+  separately installed development tools.
+
+### Breaking changes
+
+- The minimum PHP version is now 7.4. PHP 7.3 can continue using the PHP 7.2
+  implementation; no separate 7.3 implementation is needed for the current code.
+
+
+## PHP 7.2 — Unreleased
+
+### Changed
+
+- The internal mutation-error handler declares a nullable `object` connection
+  parameter and a boolean result.
+- Development analysis uses PHPStan 1.12, which can run on PHP 7.2 and supports
+  later PHP 7 syntax. It remains independent of the root Composer autoloader.
+
+### Breaking changes
+
+- The minimum PHP version is now 7.2.
+
+
+## PHP 7.1 — Unreleased
+
+### Changed
+
+- Uses nullable string returns for optional challenges and record identifiers.
+- Uses `void` for internal logging and match bookkeeping.
+- Login mode constants declare public visibility; they still contain strings.
+
+### Breaking changes
+
+- The minimum PHP version is now 7.1. Use the PHP 7.0 baseline on older runtimes.
+
+
+## PHP 7.0 — Unreleased
+
+### Changed
+
+- Carries forward the PHP 5.6 variadic argument helpers.
+- Retains `strict_types` and native `array`, `bool` and `string` return types
+  in internal sentence/comparison helpers.
+
+### Breaking changes
+
+- Requires PHP >=7.0 <8.0. PHP 5.x users remain on the earlier branches.
+
+## PHP 5.6 — Unreleased
+
+### Changed
+
+- README identifies this branch's PHP requirement; branch documentation
+  distinguishes API breaking changes from protocol behavior changes.
+- Argument helpers use native variadic parameters instead of `func_get_args()`.
+  Argument order and pass/ignore behavior are preserved.
+
+### Breaking changes
+
+- This branch requires PHP 5.6 or newer (below PHP 7). PHP 5.4/5.5 users must
+  continue using the `php5` baseline.
+
+
 ## Unreleased
 
 ### Added

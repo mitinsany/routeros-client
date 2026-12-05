@@ -18,12 +18,12 @@ class ConfigurationSynchronizer
     public $showIgnored = false;
     public $currentContext = '--internal--';
 
-    private $configurations = [];
-    private $ignoreRules = [];
-    private $passRules = [];
-    private $sections = [];
-    private $commands = [];
-    private $continueOnError = false;
+    private array $configurations = [];
+    private array $ignoreRules = [];
+    private array $passRules = [];
+    private array $sections = [];
+    private array $commands = [];
+    private bool $continueOnError = false;
 
     public function __get($name)
     {
@@ -56,35 +56,23 @@ class ConfigurationSynchronizer
         return isset($this->vars[$key]) ? $this->vars[$key] : null;
     }
 
-    public function configureWithArguments($cmd)
+    public function configureWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->config($cmd, $arguments);
     }
 
-    public function configureReversedWithArguments($cmd)
+    public function configureReversedWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->config($cmd, $arguments, true);
     }
 
-    public function ignoreWithArguments($cmd)
+    public function ignoreWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->ignore($cmd, $arguments);
     }
 
-    public function passWithArguments($cmd)
+    public function passWithArguments($cmd, ...$arguments)
     {
-        $arguments = func_get_args();
-        array_shift($arguments);
-
         return $this->pass($cmd, $arguments);
     }
 
@@ -755,7 +743,7 @@ class ConfigurationSynchronizer
         return isset($record['dynamic']) && ValueComparison::normalise($record['dynamic']) === 'true';
     }
 
-    private function nextMatchedId(array $matched, $index, $count)
+    private function nextMatchedId(array $matched, $index, $count): ?string
     {
         for ($position = $index + 1; $position < $count; $position++) {
             if (isset($matched[$position]) && is_string($matched[$position]) && $matched[$position] !== '') {
@@ -767,11 +755,11 @@ class ConfigurationSynchronizer
     }
 
     /** @return bool Whether reconciliation may continue after this mutation failure. */
-    private function operationFailed($operation, $path, $id = null, $conn = null)
+    private function operationFailed($operation, $path, $id = null, ?object $conn = null): bool
     {
         $message = $operation . ' failed ' . $path . ($id === null ? '' : ' ' . $id);
         if (
-            is_object($conn) && isset($conn->errorString) && is_string($conn->errorString)
+            $conn !== null && isset($conn->errorString) && is_string($conn->errorString)
             && $conn->errorString !== ''
         ) {
             $message .= ': ' . $conn->errorString;
@@ -782,7 +770,7 @@ class ConfigurationSynchronizer
         return $this->continueOnError;
     }
 
-    private function log($operation, $path, $id = null, $before = null)
+    private function log($operation, $path, $id = null, $before = null): void
     {
         $message = $operation . ' ' . $path;
         if ($id !== null) {

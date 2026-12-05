@@ -8,7 +8,8 @@
 
 Apply protocol fixes in `php5` first, then transfer the reviewed change to
 `php7` and `php8`. Newer branches may use their supported language features
-only when the public contract and RouterOS wire bytes remain equivalent.
+with breaking API changes recorded in `CHANGELOG.md`; RouterOS wire bytes
+must remain equivalent.
 
 Install the required test profile before testing:
 

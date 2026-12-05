@@ -6,9 +6,9 @@ namespace MitinSany\RouterOS\Enum;
 
 final class LoginMode
 {
-    const AUTO = 'auto';
-    const PLAIN = 'plain';
-    const LEGACY = 'legacy';
+    public const AUTO = 'auto';
+    public const PLAIN = 'plain';
+    public const LEGACY = 'legacy';
 
     private function __construct()
     {
