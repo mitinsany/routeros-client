@@ -1,12 +1,25 @@
 # Changelog
 
-Changes to the library are recorded here. Unreleased entries describe the
-current development branch, not a published Composer version. Package versions
-describe the library API; the minimum PHP version is declared in `composer.json`.
+Package versions describe the library API and runtime compatibility series.
+PHP requirements are declared in composer.json; see docs/releases.md for the
+maintenance branch mapping. Published tags are immutable.
 
-## PHPDoc review — Unreleased
+## 12.0.0 — 2026-12-05
 
-### Documentation
+### Stable release
+
+- First stable release of API series 12.x from the php8.4 maintenance line.
+- Requires PHP >=8.4 <9.0. Install with composer require mitinsany/routeros-client.
+- Includes the cumulative implementation and migration notes below.
+- Breaking from historical 1.x: use setting/inspection methods instead of
+  public properties and consume synchronization events through setEventHandler().
+- Native LoginMode and SectionType enum cases are required; raw strings are rejected.
+- Known protocol, asynchronous dispatch and ordering limitations remain
+  documented in docs/architecture-review.md.
+
+### PHPDoc review
+
+#### Documentation
 
 - Reviewed all source classes, declared methods and stored properties, including
   parameters, results, callback propagation and transport exceptions.
@@ -15,9 +28,9 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 - Added tools/check-phpdoc.php to detect missing docs and parameter drift.
 - No runtime behavior or public signatures changed.
 
-## Callback synchronization events — Unreleased
+### Callback synchronization events
 
-### Breaking changes
+#### Breaking changes
 
 - setEventHandler($callback) receives immutable SynchronizationEvent DTOs.
   Passing null detaches the consumer; invalid handlers are rejected.
@@ -31,29 +44,29 @@ describe the library API; the minimum PHP version is declared in `composer.json`
   subsequent work. Update results and continueOnError semantics are preserved.
 - No consumer means no retained events; only a per-run failure flag is stored.
 
-## Synchronization enumerations — Unreleased
+### Synchronization enumerations
 
-### Added
+#### Added
 
 - SectionType, ConfigurationDirectiveType, SynchronizationOperation and
   SynchronizationEventType replace repeated synchronization string literals.
 - Native backed enums are used; section() requires a SectionType case.
 
-### Breaking changes
+#### Breaking changes
 
 - Replace section(..., 'addset', ...) with section(..., SectionType::ADD_SET, ...).
   Strings are rejected with TypeError, without a string compatibility overload.
 
 - File directives and text log values remain unchanged.
 
-## Property access — Unreleased
+### Property access
 
-### Fixed
+#### Fixed
 
 - Synchronization preserves diagnostics from private client state through
   getErrorString(); regression coverage uses the real RouterOS command path.
 
-### Breaking changes
+#### Breaking changes
 
 - Internal ReadOptions uses getProplist()/getQueryWords() instead of public fields.
 
@@ -66,30 +79,30 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 - Synchronizer connections expose error messages through `getErrorString()`;
   custom adapters must provide that method to include diagnostic text.
 
-## Connection state ownership — Unreleased
+### Connection state ownership
 
-### Breaking changes
+#### Breaking changes
 
 - `Api::$connected` is private on every PHP branch, starting with PHP 5.4.
   Replace `$client->connected` reads with `$client->isConnected()`.
   Remove direct writes: use `connect()` or `disconnect()` instead.
   The getter reports local authentication state, not a socket liveness probe.
 
-## PHP 8.4 — Unreleased
+### PHP 8.4
 
-### Changed
+#### Changed
 
 - This line verifies the library on PHP 8.4. Connection state ownership is
   enforced from PHP 5.4, rather than introduced as an asymmetric public property.
 - Native enum login modes from PHP 8.1 remain mandatory.
 
-### Breaking changes
+#### Breaking changes
 
 - Minimum PHP: 8.4.
 
-## PHP 8.3 — Unreleased
+### PHP 8.3
 
-### Changed
+#### Changed
 
 - The full unsigned upper bound uses an `int|float` type, preserving the
   numeric literal's representation on platforms with narrower integers.
@@ -99,14 +112,14 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 - The test transport override uses `#[Override]` so PHP checks the inherited
   extension point. Added coverage for the maximum 32-bit word length.
 
-### Breaking changes
+#### Breaking changes
 
 - The minimum PHP version is now 8.3. Authentication still requires native enums.
 
 
-## PHP 8.2 — Unreleased
+### PHP 8.2
 
-### Changed
+#### Changed
 
 - The test stream wrapper declares its PHP-managed context property explicitly,
   preventing dynamic-property deprecations on PHP 8.2 and newer.
@@ -114,22 +127,22 @@ describe the library API; the minimum PHP version is declared in `composer.json`
   properties. Undeclared dynamic options are rejected with `Error`.
 - Native enum authentication and the earlier language steps are retained.
 
-### Breaking changes
+#### Breaking changes
 
 - The minimum PHP version is now 8.2. `ReadOptions` remains an internal helper,
   outside the public API contract.
 
 
-## PHP 8.1 — Unreleased
+### PHP 8.1
 
-### Changed
+#### Changed
 
 - `LoginMode` is a native string-backed enum; authentication dispatch uses
   an exhaustive `match` over its cases.
 - Read options use an internal value object with promoted `readonly` properties.
 - The transport reader uses first-class callable syntax.
 
-### Breaking changes
+#### Breaking changes
 
 - Minimum PHP: 8.1.
 - `LoginMode::AUTO`, `PLAIN` and `LEGACY` are enum objects, no longer strings.
@@ -138,7 +151,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
   before transport use; no string conversion or compatibility path is provided.
 - Subclasses overriding `connect()` must use a compatible signature.
 
-### Migration
+#### Migration
 
 ```php
 use MitinSany\RouterOS\Enum\LoginMode;
@@ -155,96 +168,96 @@ when a string is needed for storage or logging, not as the argument to `connect(
 RouterOS authentication requests and challenge-response bytes are unchanged.
 
 
-## PHP 8.0 — Unreleased
+### PHP 8.0
 
-### Added
+#### Added
 
 - Variadic argument helpers also accept native named attributes, for example
   `configureWithArguments('/queue/simple', name: 'client', comment: 'sync')`.
 
-### Changed
+#### Changed
 
 - Carries forward the PHP 5.6, 7.1, 7.2 and 7.4 language steps.
 - Retains native union types for optional record indexes and protocol tags.
 - PHPStan explicitly analyzes PHP 8.0 syntax.
 
-### Breaking changes
+#### Breaking changes
 
 - Requires PHP 8.0 or newer. This line retains string-valued login modes;
   native enums will be introduced on the PHP 8.1 step.
 
-## PHP 7.4 — Unreleased
+### PHP 7.4
 
-### Changed
+#### Changed
 
 - Internal configuration and matching state use typed array and boolean properties.
 - The transport word reader uses an arrow function with lexical `$this` binding.
 - PHPStan explicitly targets PHP 7.4 rather than inferring PHP 7.2 from the
   separately installed development tools.
 
-### Breaking changes
+#### Breaking changes
 
 - The minimum PHP version is now 7.4. PHP 7.3 can continue using the PHP 7.2
   implementation; no separate 7.3 implementation is needed for the current code.
 
 
-## PHP 7.2 — Unreleased
+### PHP 7.2
 
-### Changed
+#### Changed
 
 - The internal mutation-error handler declares a nullable `object` connection
   parameter and a boolean result.
 - Development analysis uses PHPStan 1.12, which can run on PHP 7.2 and supports
   later PHP 7 syntax. It remains independent of the root Composer autoloader.
 
-### Breaking changes
+#### Breaking changes
 
 - The minimum PHP version is now 7.2.
 
 
-## PHP 7.1 — Unreleased
+### PHP 7.1
 
-### Changed
+#### Changed
 
 - Uses nullable string returns for optional challenges and record identifiers.
 - Uses `void` for internal logging and match bookkeeping.
 - Login mode constants declare public visibility; they still contain strings.
 
-### Breaking changes
+#### Breaking changes
 
 - The minimum PHP version is now 7.1. Use the PHP 7.0 baseline on older runtimes.
 
 
-## PHP 7.0 — Unreleased
+### PHP 7.0
 
-### Changed
+#### Changed
 
 - Carries forward the PHP 5.6 variadic argument helpers.
 - Retains `strict_types` and native `array`, `bool` and `string` return types
   in internal sentence/comparison helpers.
 
-### Breaking changes
+#### Breaking changes
 
 - Requires PHP >=7.0 <8.0. PHP 5.x users remain on the earlier branches.
 
-## PHP 5.6 — Unreleased
+### PHP 5.6
 
-### Changed
+#### Changed
 
 - README identifies this branch's PHP requirement; branch documentation
   distinguishes API breaking changes from protocol behavior changes.
 - Argument helpers use native variadic parameters instead of `func_get_args()`.
   Argument order and pass/ignore behavior are preserved.
 
-### Breaking changes
+#### Breaking changes
 
 - This branch requires PHP 5.6 or newer (below PHP 7). PHP 5.4/5.5 users must
   continue using the `php5` baseline.
 
 
-## Unreleased
+### Baseline implementation
 
-### Added
+#### Added
 
 - RouterOS AUTO, PLAIN and LEGACY authentication modes.
 - Configuration reconciliation, per-section read options and ordered API queries.
@@ -254,21 +267,21 @@ RouterOS authentication requests and challenge-response bytes are unchanged.
 - Regression coverage for the argument helpers, including reverse order and
   pass/ignore rules, before replacing `func_get_args()` on the PHP 5.6 step.
 
-### Changed
+#### Changed
 
 - Docker and CI can verify additional minor-version branches independently.
 - Extracted sentence parsing, value comparison and desired-record indexing into
   internal helpers. These helpers are not part of the supported public API.
 - Duplicate matching uses queues rather than rescanning consumed records.
 
-### Fixed
+#### Fixed
 
 - Terminal `!fatal` replies preserve the RouterOS message without waiting for
   `!done` or overwriting it with an end-of-stream error.
 
-### Compatibility
+#### Compatibility
 
 - The `php5` baseline supports PHP 5.4 and retains string-valued `LoginMode`
   constants. Newer branches will record their own language and API changes above
   this shared history.
-- No stable release tags have been assigned to this history.
+- This history is included in the stable release above; see docs/releases.md.
