@@ -15,4 +15,5 @@ enum SynchronizationEventType: string
     case MOVE = 'move';
     case IGNORE = 'ignore';
     case NO_PASS = 'nopass';
+    case ERROR = 'error';
 }
