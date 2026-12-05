@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - The test stream wrapper declares its PHP-managed context property explicitly,
   preventing dynamic-property deprecations on PHP 8.2 and newer.
 - Read options are a native `readonly` class rather than individually readonly
