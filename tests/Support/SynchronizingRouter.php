@@ -11,6 +11,11 @@ class SynchronizingRouter
     public $errorString;
     private $nextId = 1;
 
+    public function getErrorString()
+    {
+        return $this->errorString;
+    }
+
     public function getAll(
         $path,
         $properties = false,

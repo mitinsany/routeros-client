@@ -48,8 +48,8 @@ class OperationFailureTest extends TestCase
         if ($operation === 'move' && $tolerant) {
             $errors[] = 'move failed /records *2: operation denied';
         }
-        $this->assertSame($errors, $sync->errors);
-        $this->assertSame($sync->errors, $sync->logs);
+        $this->assertSame($errors, $sync->getErrors());
+        $this->assertSame($sync->getErrors(), $sync->getLogs());
         $last = end($router->records);
         $this->assertSame($tolerant ? 'getAll' : $actualOperation, $last[0]);
         $this->assertSame($tolerant ? '/system/identity' : '/records', $last[1]);
@@ -76,10 +76,10 @@ class OperationFailureTest extends TestCase
         $router->failures['set'] = true;
 
         $this->assertTrue($sync->update($router));
-        $this->assertSame(['set failed /first', 'set failed /second'], $sync->errors);
+        $this->assertSame(['set failed /first', 'set failed /second'], $sync->getErrors());
         unset($router->failures['set']);
         $this->assertTrue($sync->update($router));
-        $this->assertSame([], $sync->errors);
-        $this->assertSame(['set /first', 'set /second'], $sync->logs);
+        $this->assertSame([], $sync->getErrors());
+        $this->assertSame(['set /first', 'set /second'], $sync->getLogs());
     }
 }

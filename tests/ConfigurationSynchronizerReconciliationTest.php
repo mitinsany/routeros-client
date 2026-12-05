@@ -113,7 +113,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
 
         $this->assertTrue($sync->update($router));
         $this->assertSame([], $router->mutatingRecords());
-        $this->assertContains('ignore /queue/simple *1', $sync->logs);
+        $this->assertContains('ignore /queue/simple *1', $sync->getLogs());
     }
 
     public function testDefaultAndUnmatchedDynamicEntriesAreNeverRemoved()
@@ -193,7 +193,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
             ],
             $router->mutatingRecords()
         );
-        $this->assertCount(2, $sync->errors);
+        $this->assertCount(2, $sync->getErrors());
     }
 
     public function testOrderedSectionMovesOnlyAnOutOfOrderExistingEntry()
@@ -227,7 +227,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
             [['set', '/queue/simple', ['target' => '192.0.2.11/32', '.id' => '*1']]],
             $router->mutatingRecords()
         );
-        $this->assertContains('set failed /queue/simple *1', $sync->logs);
+        $this->assertContains('set failed /queue/simple *1', $sync->getLogs());
     }
 
     public function testGetAllFailureStopsSynchronization()
@@ -237,7 +237,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['getAll'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('getAll failed /queue/simple', $sync->logs);
+        $this->assertContains('getAll failed /queue/simple', $sync->getLogs());
     }
 
     public function testAddFailureStopsSynchronization()
@@ -248,7 +248,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['add'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('add failed /queue/simple', $sync->logs);
+        $this->assertContains('add failed /queue/simple', $sync->getLogs());
     }
 
     public function testTolerantModeContinuesAfterOperationFailures()
@@ -272,7 +272,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
             [
                 'add failed /queue/simple',
             ],
-            $sync->errors
+            $sync->getErrors()
         );
         $this->assertSame(
             [
@@ -297,7 +297,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['getAll'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertSame(['getAll failed /queue/simple'], $sync->errors);
+        $this->assertSame(['getAll failed /queue/simple'], $sync->getErrors());
         $this->assertSame([], $router->mutatingRecords());
         $this->assertSame(
             [['getAll', '/queue/simple', false, [], false, false, []]],
@@ -314,7 +314,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['remove'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('remove failed /queue/simple *old', $sync->logs);
+        $this->assertContains('remove failed /queue/simple *old', $sync->getLogs());
     }
 
     public function testMoveFailureStopsSynchronization()
@@ -331,7 +331,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
         $router->failures['move'] = true;
 
         $this->assertFalse($sync->update($router));
-        $this->assertContains('move failed /ip/firewall/filter *1', $sync->logs);
+        $this->assertContains('move failed /ip/firewall/filter *1', $sync->getLogs());
     }
 
     public function testSetSectionNeverAddsOrRemovesEntries()

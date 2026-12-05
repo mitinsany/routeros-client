@@ -10,27 +10,34 @@ use MitinSany\RouterOS\Protocol\SentenceWords;
  */
 class RouterOS extends Api
 {
-    public $hostname;
-    public $readOnly = false;
+    private $hostname;
+    private $readOnly = false;
 
     private $callbacks = [];
     private $tagIndex = 1;
 
-    /**
-     * Sets the transport timeout in seconds.
-     *
-     * @return bool
-     */
-    public function setTimeout($timeout = 5)
+    /** @return mixed */
+    public function getHostname()
     {
-        if ($this->transport === null) {
-            return false;
-        }
+        return $this->hostname;
+    }
 
-        $this->timeout = $timeout;
-        $this->transport->setTimeout($timeout);
+    /** @return void */
+    public function setHostname($hostname)
+    {
+        $this->hostname = $hostname;
+    }
 
-        return true;
+    /** @return bool */
+    public function isReadOnly()
+    {
+        return $this->readOnly;
+    }
+
+    /** @return void */
+    public function setReadOnly($enabled)
+    {
+        $this->readOnly = (bool) $enabled;
     }
 
     /**
@@ -178,7 +185,7 @@ class RouterOS extends Api
         try {
             $responses = $this->read(false);
         } catch (Exception $exception) {
-            $this->errorString = $exception->getMessage();
+            $this->setErrorString($exception->getMessage());
 
             return false;
         }
@@ -241,7 +248,7 @@ class RouterOS extends Api
 
             return $this->read(true);
         } catch (Exception $exception) {
-            $this->errorString = $exception->getMessage();
+            $this->setErrorString($exception->getMessage());
 
             return false;
         }
