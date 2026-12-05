@@ -15,17 +15,111 @@ use MitinSany\RouterOS\Protocol\WordCodec;
  */
 class Api
 {
-    public $debug = false;
-    public $errorNo;
-    public $errorString;
-    public $attempts = 5;
+    private $debug = false;
+    private $errorNo;
+    private $errorString;
+    private $attempts = 5;
     private $connected = false;
-    public $delay = 3;
-    public $port = 8728;
-    public $timeout = 3;
-    public $sock;
+    private $delay = 3;
+    private $port = 8728;
+    private $timeout = 3;
 
     protected $transport;
+
+    /** @return bool */
+    public function isDebug(): bool
+    {
+        return $this->debug;
+    }
+
+    /** @return void */
+    public function setDebug($enabled)
+    {
+        $this->debug = (bool) $enabled;
+    }
+
+    /** @return int|null */
+    public function getErrorNo()
+    {
+        return $this->errorNo;
+    }
+
+    /** @return string|null */
+    public function getErrorString()
+    {
+        return $this->errorString;
+    }
+
+    /** @return mixed */
+    public function getAttempts()
+    {
+        return $this->attempts;
+    }
+
+    /** @return void */
+    public function setAttempts($attempts)
+    {
+        $this->attempts = $attempts;
+    }
+
+    /** @return mixed */
+    public function getDelay()
+    {
+        return $this->delay;
+    }
+
+    /** @return void */
+    public function setDelay($delay)
+    {
+        $this->delay = $delay;
+    }
+
+    /** @return mixed */
+    public function getPort()
+    {
+        return $this->port;
+    }
+
+    /** @return void */
+    public function setPort($port)
+    {
+        $this->port = $port;
+    }
+
+    /** @return int */
+    public function getTimeout(): int
+    {
+        return $this->timeout;
+    }
+
+    /**
+     * Configures the timeout before connection or updates the active transport.
+     *
+     * @return bool
+     * @throws \InvalidArgumentException When seconds are not a non-negative integer.
+     */
+    public function setTimeout($timeout = 5): bool
+    {
+        if (!is_int($timeout) || $timeout < 0) {
+            throw new \InvalidArgumentException('RouterOS timeout must be a non-negative integer.');
+        }
+        if (is_object($this->transport)) {
+            $this->transport->setTimeout($timeout);
+        }
+        $this->timeout = $timeout;
+
+        return true;
+    }
+
+    /**
+     * Records a diagnostic from a command helper.
+     *
+     * @return void
+     */
+    protected function setErrorString($message)
+    {
+        $this->errorString = $message;
+    }
 
     /**
      * Opens a connection and authenticates with a RouterOS login mode.
@@ -176,7 +270,6 @@ class Api
         }
 
         $this->transport = null;
-        $this->sock = null;
         $this->connected = false;
     }
 
@@ -222,12 +315,12 @@ class Api
 
     protected function createTransport($ip)
     {
-        $this->sock = @fsockopen($ip, $this->port, $this->errorNo, $this->errorString, $this->timeout);
-        if ($this->sock === false) {
+        $socket = @fsockopen($ip, $this->port, $this->errorNo, $this->errorString, $this->timeout);
+        if ($socket === false) {
             return false;
         }
 
-        return new StreamTransport($this->sock);
+        return new StreamTransport($socket);
     }
 
     private function authenticate($login, $password, $loginMode)
