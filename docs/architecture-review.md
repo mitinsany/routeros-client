@@ -15,7 +15,8 @@ property writes. The getter is local state, not a remote liveness check.
 ## Implemented: property access
 
 Client and synchronizer properties now use accessors. Settings have getter/setter
-methods; errors, logs and connection state have inspection methods only. Raw
+methods; client errors and connection state have inspection methods only.
+Synchronization events are delivered to a callback without internal log arrays. Raw
 socket exposure is removed. Timeout changes apply to the active transport as
 well as future connections. Magic variable access is replaced by explicit
 variable methods. See public-contract.md for the migration table.
@@ -74,8 +75,9 @@ callback that cannot complete. Define one failure and cleanup contract.
   for these methods.
 
 Port/timeout/readOnly are settings, while errors and synchronization logs are
-outputs. They now have setting and inspection methods respectively; broader
-setting validation remains future work.
+outputs. Settings have accessors, client errors have inspection methods, and
+synchronization diagnostics go to the caller's event handler. Broader setting
+validation remains future work.
 
 The transport field remains protected for now as an existing extension seam used by test subclasses. Introduce a transport interface and explicit
 injection/factory boundary before making it private; keep real and fake

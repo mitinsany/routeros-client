@@ -11,6 +11,7 @@ use MitinSany\RouterOS\Enum\SynchronizationEventType;
 use MitinSany\RouterOS\Synchronization\DesiredRecordIndex;
 use MitinSany\RouterOS\Synchronization\ReadOptions;
 use MitinSany\RouterOS\Synchronization\ValueComparison;
+use MitinSany\RouterOS\Synchronization\SynchronizationEvent;
 
 /**
  * Synchronizes declarative RouterOS configuration with a RouterOS client.
@@ -18,8 +19,8 @@ use MitinSany\RouterOS\Synchronization\ValueComparison;
 class ConfigurationSynchronizer
 {
     private $vars = [];
-    private $logs = [];
-    private $errors = [];
+    private $eventHandler;
+    private bool $hasErrors = false;
     private $showIgnored = false;
     private $currentContext = '--internal--';
 
@@ -98,16 +99,21 @@ class ConfigurationSynchronizer
         return $this->vars;
     }
 
-    /** @return array */
-    public function getLogs(): array
+    /**
+     * Replaces the event consumer, or detaches it when null.
+     *
+     * @param callable|null $handler Receives one SynchronizationEvent.
+     * @return self
+     * @throws \InvalidArgumentException When the handler is not callable.
+     */
+    public function setEventHandler($handler): self
     {
-        return $this->logs;
-    }
+        if ($handler !== null && !is_callable($handler)) {
+            throw new \InvalidArgumentException('Synchronization event handler must be callable or null.');
+        }
+        $this->eventHandler = $handler;
 
-    /** @return array */
-    public function getErrors(): array
-    {
-        return $this->errors;
+        return $this;
     }
 
     /** @return bool */
@@ -221,16 +227,13 @@ class ConfigurationSynchronizer
 
     public function error($message)
     {
-        $this->logs[] = $message;
-        $this->errors[] = $message;
-
-        return false;
+        return $this->reportError($message);
     }
 
     /**
      * Keeps reconciling independent records and sections after RouterOS operation failures.
      *
-     * Callers can inspect getErrors() after update().
+     * Failures are emitted to the configured event handler.
      */
     public function continueOnError($enabled = true)
     {
@@ -340,8 +343,7 @@ class ConfigurationSynchronizer
 
     public function update($conn, $ret = false)
     {
-        $this->logs = [];
-        $this->errors = [];
+        $this->hasErrors = false;
 
         foreach ($this->sections as $alias => $section) {
             if (!$this->updateSection($conn, $alias)) {
@@ -358,7 +360,7 @@ class ConfigurationSynchronizer
             }
         }
 
-        return $this->continueOnError || count($this->errors) === 0;
+        return $this->continueOnError || !$this->hasErrors;
     }
 
     public function updateSection($conn, $reference)
@@ -385,7 +387,7 @@ class ConfigurationSynchronizer
             $current = $conn->getAll($section['path']);
         }
         if ($current === false) {
-            return $this->error('getAll failed ' . $section['path']);
+            return $this->reportError('getAll failed', $section['path']);
         }
 
         if ($section['type'] === SectionType::VALUE) {
@@ -576,7 +578,7 @@ class ConfigurationSynchronizer
             if (is_string($result) && $result !== '') {
                 $matched[$index] = $result;
             }
-            $this->log(SynchronizationEventType::ADD, $section['path']);
+            $this->log(SynchronizationEventType::ADD, $section['path'], is_string($result) ? $result : null);
         }
 
         return true;
@@ -835,26 +837,46 @@ class ConfigurationSynchronizer
     /** @return bool Whether reconciliation may continue after this mutation failure. */
     private function operationFailed(SynchronizationOperation $operation, $path, $id = null, ?object $conn = null): bool
     {
-        $message = $operation->value . ' failed ' . $path . ($id === null ? '' : ' ' . $id);
         $error = $conn !== null && method_exists($conn, 'getErrorString') ? $conn->getErrorString() : null;
-        if (is_string($error) && $error !== '') {
-            $message .= ': ' . $error;
-        }
-
-        $this->error($message);
+        $this->reportError(is_string($error) && $error !== '' ? $error : null, $path, $id, $operation);
 
         return $this->continueOnError;
     }
 
+    /**
+     * Marks a failure before notifying the optional caller-owned consumer.
+     *
+     * @return false
+     */
+    private function reportError($message, $path = null, $id = null, $operation = null): bool
+    {
+        $this->hasErrors = true;
+        $this->emit(new SynchronizationEvent(
+            SynchronizationEventType::ERROR,
+            $path,
+            $id,
+            null,
+            $operation,
+            $message
+        ));
+
+        return false;
+    }
+
+    /**
+     * Emits immediately without retaining the event or intercepting handler exceptions.
+     *
+     * @return void
+     */
+    private function emit(SynchronizationEvent $event): void
+    {
+        if ($this->eventHandler !== null) {
+            call_user_func($this->eventHandler, $event);
+        }
+    }
+
     private function log(SynchronizationEventType $event, $path, $id = null, $before = null): void
     {
-        $message = $event->value . ' ' . $path;
-        if ($id !== null) {
-            $message .= ' ' . $id;
-        }
-        if ($before !== null) {
-            $message .= ' ' . $before;
-        }
-        $this->logs[] = $message;
+        $this->emit(new SynchronizationEvent($event, $path, $id, $before));
     }
 }
