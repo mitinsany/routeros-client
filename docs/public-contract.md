@@ -5,10 +5,10 @@ public names retained while the implementation is built.
 
 ## Api
 
-Public properties: `debug`, `errorNo`, `errorString`, `attempts`, `connected`,
+Public properties: `debug`, `errorNo`, `errorString`, `attempts`,
 `delay`, `port`, `timeout`, and `sock`.
 
-Public methods: `connect()`, `debug()`, `write()`, `encodeLength()`, `read()`,
+Public methods: `connect()`, `isConnected()`, `debug()`, `write()`, `encodeLength()`, `read()`,
 `parseResponse()`, `disconnect()`, `parseResponseForSmarty()`,
 `changeArrayKeyName()`, and `command()`.
 
@@ -27,6 +27,10 @@ the following `!done`. With its default argument it returns parsed records,
 otherwise it returns raw response sentences. A terminal fatal reply does not
 require a following `!done`; its message is preserved in `errorString` by
 `connect()` and `command()`.
+
+`connected` is private starting with the PHP 5.4 baseline. Use `isConnected()`
+to inspect the local authentication flag; use `connect()` and `disconnect()` to
+change it. The getter does not test remote socket liveness.
 
 ## RouterOS
 
