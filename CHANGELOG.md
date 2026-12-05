@@ -8,6 +8,7 @@ describe the library API; the minimum PHP version is declared in `composer.json`
 
 ### Changed
 
+- Documented the complete verified PHP branch matrix and its PHPUnit profiles.
 - Carries forward the PHP 5.6 variadic argument helpers.
 - Retains `strict_types` and native `array`, `bool` and `string` return types
   in internal sentence/comparison helpers.
