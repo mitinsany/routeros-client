@@ -15,6 +15,7 @@ final class SynchronizationEventType
     const MOVE = 'move';
     const IGNORE = 'ignore';
     const NO_PASS = 'nopass';
+    const ERROR = 'error';
 
     private function __construct()
     {

@@ -6,6 +6,7 @@ namespace MitinSany\RouterOS\Tests;
 
 use MitinSany\RouterOS\Api;
 use MitinSany\RouterOS\ConfigurationSynchronizer;
+use MitinSany\RouterOS\Tests\Support\EventRecorder;
 use MitinSany\RouterOS\Tests\Support\ScriptedTransport;
 use MitinSany\RouterOS\Tests\Support\TestApi;
 use MitinSany\RouterOS\Tests\Support\TestRouterOS;
@@ -88,6 +89,7 @@ class PropertyAccessTest extends TestCase
     public function testSynchronizerVariablesAndOutputsUseAccessors()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         $sync->setVariable('router', 'edge');
         $this->assertTrue($sync->hasVariable('router'));
         $this->assertSame('edge', $sync->getVariable('router'));
@@ -106,15 +108,16 @@ class PropertyAccessTest extends TestCase
         $this->assertTrue($sync->isShowIgnored());
         $this->assertSame('test', $sync->getCurrentContext());
         $sync->error('failure');
-        $logs = $sync->getLogs();
+        $logs = $recorder->getLogs();
         $logs[] = 'forged';
-        $this->assertSame(['failure'], $sync->getLogs());
-        $this->assertSame(['failure'], $sync->getErrors());
+        $this->assertSame(['failure'], $recorder->getLogs());
+        $this->assertSame(['failure'], $recorder->getErrors());
     }
 
     public function testMagicVariableWritesAreRejected()
     {
         $sync = new ConfigurationSynchronizer();
+        $recorder = new EventRecorder($sync);
         try {
             $sync->router = 'edge';
             $this->fail('Use setVariable() instead.');
