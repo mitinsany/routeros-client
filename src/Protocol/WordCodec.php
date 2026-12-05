@@ -21,7 +21,9 @@ class WordCodec
     /**
      * Encodes an unsigned RouterOS word length.
      *
-     * @return string Binary prefix.
+     * @param int $length Non-negative length through 0xffffffff within the integer range.
+     * @return string
+     * @throws \InvalidArgumentException The supplied length is invalid.
      */
     public static function encodeLength($length)
     {
@@ -58,9 +60,14 @@ class WordCodec
     }
 
     /**
-     * Decodes a word length using a callable for trailing prefix bytes.
+     * Decodes a length prefix using the reader for any trailing bytes.
      *
+     * @param string $first Exactly one initial prefix byte.
+     * @param callable $reader Reads and returns the requested exact number of bytes.
      * @return int
+     * @throws \InvalidArgumentException The prefix is invalid/reserved or the reader is not callable.
+     * @throws \UnexpectedValueException The reader returns an incomplete or non-string value.
+     * @throws \Throwable A reader exception propagates to the caller.
      */
     public static function decodeLength($first, $reader)
     {
@@ -109,9 +116,11 @@ class WordCodec
     }
 
     /**
-     * Prefixes a string with its RouterOS word length.
+     * Prefixes a binary string with its RouterOS word length.
      *
+     * @param string $value Binary word bytes.
      * @return string
+     * @throws \InvalidArgumentException The value or its length is invalid.
      */
     public static function encodeWord($value)
     {
@@ -123,9 +132,13 @@ class WordCodec
     }
 
     /**
-     * Reads a single complete RouterOS word.
+     * Reads and decodes one complete binary RouterOS word.
      *
+     * @param callable $reader Reads and returns the requested exact number of bytes.
      * @return string
+     * @throws \InvalidArgumentException The prefix is invalid/reserved or the reader is not callable.
+     * @throws \UnexpectedValueException The reader returns an incomplete word.
+     * @throws \Throwable A reader exception propagates to the caller.
      */
     public static function decodeWord($reader)
     {
@@ -135,6 +148,16 @@ class WordCodec
         return self::readExactly($reader, $length);
     }
 
+    /**
+     * Obtains the requested byte count, returning an empty string for zero.
+     *
+     * @param callable $reader Byte reader.
+     * @param int $length Required byte count.
+     * @return string
+     * @throws \InvalidArgumentException A non-zero read requires a callable reader.
+     * @throws \UnexpectedValueException The reader does not return exactly the requested bytes.
+     * @throws \Throwable A reader exception propagates to the caller.
+     */
     private static function readExactly($reader, $length)
     {
         if ($length === 0) {
