@@ -32,3 +32,6 @@ must expose the same inspection contract as the real client.
 Run php tools/check-phpdoc.php when changing source contracts. Keep documented
 parameters aligned with signatures, and review returned data and propagated
 exceptions against the implementation; the audit checks completeness, not semantics.
+
+Follow docs/releases.md for stable series allocation and immutable tags.
+Record real release dates and tag versions only when preparing an authorized release.
