@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace MitinSany\RouterOS\Tests;
 
 use MitinSany\RouterOS\ConfigurationSynchronizer;
+use MitinSany\RouterOS\Enum\SectionType;
 use MitinSany\RouterOS\Tests\Support\SynchronizingRouter;
 use PHPUnit\Framework\TestCase;
 
@@ -201,7 +202,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testOrderedSectionMovesOnlyAnOutOfOrderExistingEntry()
     {
         $sync = new ConfigurationSynchronizer();
-        $sync->section('rules', '/ip/firewall/filter', 'addset_order', 'name', ['comment' => 'sync']);
+        $sync->section('rules', '/ip/firewall/filter', SectionType::ADD_SET_ORDER, 'name', ['comment' => 'sync']);
         $sync->pass('rules', ['comment' => 'sync']);
         $sync->config('rules', ['name' => 'first']);
         $sync->config('rules', ['name' => 'second']);
@@ -256,7 +257,13 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testTolerantModeContinuesAfterOperationFailures()
     {
         $sync = $this->queueSynchronizer();
-        $sync->section('addresses', '/ip/firewall/address-list', 'addset', 'address', ['comment' => 'sync']);
+        $sync->section(
+            'addresses',
+            '/ip/firewall/address-list',
+            SectionType::ADD_SET,
+            'address',
+            ['comment' => 'sync']
+        );
         $sync->pass('addresses', ['comment' => 'sync']);
         $sync->config('queues', ['name' => 'duplicate']);
         $sync->config('queues', ['name' => 'client-2']);
@@ -289,7 +296,13 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testTolerantModeStopsAfterReadFailure()
     {
         $sync = $this->queueSynchronizer();
-        $sync->section('addresses', '/ip/firewall/address-list', 'addset', 'address', ['comment' => 'sync']);
+        $sync->section(
+            'addresses',
+            '/ip/firewall/address-list',
+            SectionType::ADD_SET,
+            'address',
+            ['comment' => 'sync']
+        );
         $sync->pass('addresses', ['comment' => 'sync']);
         $sync->config('queues', ['name' => 'client-1']);
         $sync->config('addresses', ['address' => '192.0.2.10']);
@@ -322,7 +335,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testMoveFailureStopsSynchronization()
     {
         $sync = new ConfigurationSynchronizer();
-        $sync->section('rules', '/ip/firewall/filter', 'addset_order', 'name', ['comment' => 'sync']);
+        $sync->section('rules', '/ip/firewall/filter', SectionType::ADD_SET_ORDER, 'name', ['comment' => 'sync']);
         $sync->pass('rules', ['comment' => 'sync']);
         $sync->config('rules', ['name' => 'first']);
         $sync->config('rules', ['name' => 'second']);
@@ -339,7 +352,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testSetSectionNeverAddsOrRemovesEntries()
     {
         $sync = new ConfigurationSynchronizer();
-        $sync->section('queues', '/queue/simple', 'set', 'name', ['comment' => 'sync']);
+        $sync->section('queues', '/queue/simple', SectionType::SET, 'name', ['comment' => 'sync']);
         $sync->config('queues', ['name' => 'existing', 'target' => '192.0.2.11/32']);
         $sync->config('queues', ['name' => 'missing', 'target' => '192.0.2.12/32']);
         $router = $this->routerWith('/queue/simple', [
@@ -395,7 +408,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     public function testValueSectionSetsOnlyDifferingFieldsAndHonorsLegacyEquivalence()
     {
         $sync = new ConfigurationSynchronizer();
-        $sync->section('identity', '/system/identity', 'value');
+        $sync->section('identity', '/system/identity', SectionType::VALUE);
         $sync->config('identity', ['name' => 'router', 'disabled' => false, 'comment' => '', 'list' => 'a,b']);
         $router = $this->routerWith('/system/identity', [
             'name' => 'router',
@@ -412,7 +425,7 @@ class ConfigurationSynchronizerReconciliationTest extends TestCase
     private function queueSynchronizer()
     {
         $sync = new ConfigurationSynchronizer();
-        $sync->section('queues', '/queue/simple', 'addset', 'name', ['comment' => 'sync']);
+        $sync->section('queues', '/queue/simple', SectionType::ADD_SET, 'name', ['comment' => 'sync']);
         $sync->pass('queues', ['comment' => 'sync']);
 
         return $sync;
